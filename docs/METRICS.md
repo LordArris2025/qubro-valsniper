@@ -34,12 +34,18 @@ Common terms
 - Needs: utility events with time and position (the `val-ability-supplements` files are the expected source).
 
 ## 5. Re-Peek Aggression Score
-`RPA = shots_followed_by_second_duel_within_4s / operator_shots_that_started_a_duel`
+`RPA = operator_duels_followed_by_second_damage_or_kill_within_4s / operator_duels` (damage-or-kill form, since no shot events exist; the shot-based form `shots_followed_by_second_duel_within_4s / operator_shots_that_started_a_duel` is retired)
 - **Duel:** an engagement with an enemy: damage dealt to, or taken from, an enemy.
 - A "second duel" is a new engagement after the first shot, within 4.0 s, starting from the same player.
+- **Phase 0 result (2026-12-09): no shot events exist in the GRID feed, so the damage-or-kill redefinition below APPLIES. Shot-based wording is retired.** Real fields: `player-damaged-player` (envelope `occurredAt`, `actor.stateDelta.game.damageDealtSources[].source.name`) and `player-killed-player`.
 - Needs: shot (weapon fire) events with timestamps. If the data has only damage/kill events, redefine as: probability of a second damage-or-kill event within 4.0 s of the first one in the round. Document the change here.
 
 ## Rules for every metric
 - Computed in SQL/NumPy from the normalised tables, never by the LLM.
 - Unit test with a hand-computed example (tiny synthetic series) in `backend/tests/`.
 - Returned by the API with `n`, `confidence` and the list of evidence `(series_id, game_number, round_number)`.
+
+## Phase 0 findings that need a human decision before Phase 2 (see docs/DATA_REPORT.md)
+- **OPR:** `money` at the end of the buy phase is the balance after buying, so the "credits >= 4,700" eligibility test is not meaningful as written. Operator ownership at buy end is directly readable from inventory. Proposed: eligible = holds an Operator at freeze end, or `money + loadoutValue` >= 4,700. Not yet adopted.
+- **UDV:** no blind event and no detonation or landing position anywhere in the data; only the cast position, view and velocity of the caster. The radius logic above cannot be implemented as written. Options are listed in DATA_REPORT. Not yet adopted.
+- **Anchor Concentration:** no shot events; kill and death positions as written, and the shooter position at Operator damage events is also available.
