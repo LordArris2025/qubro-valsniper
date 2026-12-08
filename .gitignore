@@ -12,8 +12,6 @@ data/grid/
 *.parquet
 *.duckdb
 *.duckdb.wal
-!data/sample/**/*.jsonl.zst
-!fixtures/**/*.parquet
 
 # Python
 __pycache__/

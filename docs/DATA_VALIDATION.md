@@ -15,7 +15,7 @@ Do this in PyCharm (Database tools, debugger, Python console) before writing met
 | 8 | Time resolution of round start, buy phase end, kills | OPI 25 s window | ms precision. Live start = `round-ended-freezetime`. First kill median 22.4 s after live start; 625/1,120 (55.8%) within 25 s. | |
 | 9 | Coordinate system and range per map; map names/IDs | Spatial transform | World cm, x/y only (main feed); `map.bounds` declared per game; 12 maps. Observed supplement positions inside bounds; a few off-map outliers in main feed (x about -50,000) to clip. | calibrate from kill-position extents |
 | 10 | Which Game Changers series are included? | scope | 856 series: VCT Americas 2025 (Kickoff, Stage 1, Stage 2), Masters Toronto, and mostly Game Changers events (NA, LATAM, BR, EMEA, SEA, JPN, KR, Oceania, Pacific, Championship), 2025-01 to 2026-09. | |
-| 11 | Dataset terms: may excerpts be committed? | repo | NOT ANSWERED: no terms file in data/grid. Human must read the GRID terms in the download email; until then synthetic fixtures only. | synthetic fixtures only |
+| 11 | Dataset terms: may excerpts be committed? | repo | NO. Proprietary licence (starter repo LICENSE.md): hackathon use only, no redistribution, derived datasets that allow reconstruction are covered, only small demo excerpts for judges. Decision: synthetic fixtures only; real-data results as aggregates. | synthetic fixtures only |
 
 ## Procedure
 1. Write `scripts/inspect_grid.py` (Phase 0 prompt) to print schema summaries, event-type counts and field presence rates over a sample of series.

@@ -10,9 +10,11 @@ Common terms
 
 ## 1. Op Presence Rate (OPR)
 `OPR = operator_rounds / eligible_rounds`
-- **eligible_round:** a round where the player had credits >= 4,700 at the end of the buy phase, or already carried an Operator into the round.
+- **Phase 0 decision (2026-12-09, human approved "ikut cadangan"):** `money` in GRID is the balance AFTER buying, so the original "credits >= 4,700" test is not usable. Operator ownership at the end of the buy phase is read directly from inventory.
+- **operator_round:** the player holds an Operator in `inventory.items[].id == "operator"` at `round-ended-freezetime`, OR deals Operator damage / gets an Operator kill in the round (`damageDealtSources[].source.name` / `weaponKills`), OR has an Operator in the inventory at `game-ended-round`.
+- **eligible_round:** the player holds an Operator at the end of the buy phase, OR `money + loadoutValue` at the end of the buy phase >= 4,700 (could afford one; an ESTIMATE, because `loadoutValue` also counts armor and pistol). The UI must say that eligibility is an estimate.
+- Every operator_round is also an eligible_round by construction (an Operator found only through damage or end-of-round inventory is added to the denominator).
 - Split by side (attack/defence) and map.
-- Needs: per-round credits or purchase events. Fallback if credits are missing: eligible = rounds where the team bought a full loadout (loadout tier from purchases).
 
 ## 2. Opening Pick Index (OPI)
 `OPI = (op_first_kills - op_first_deaths) / opening_duel_rounds`
@@ -28,10 +30,16 @@ Common terms
 - High AC means a static anchor; low AC means mobile.
 
 ## 4. Utility Disruption Vulnerability (UDV)
-`UDV_type = op_deaths_within_3s_after_enemy_<type> / total_op_deaths`, for type in {flash, smoke}; also report overall.
-- **Enemy flash:** a flash that blinds the player if a blind event exists; otherwise a flash detonation within a radius R (tuned in Phase 2) of the player and within the 3.0 s window before death.
-- **Enemy smoke:** a smoke deployed over or adjacent to the player's position (same radius logic) within the window before death.
-- Needs: utility events with time and position (the `val-ability-supplements` files are the expected source).
+`UDV_type = op_deaths_after_enemy_<type>_cast / total_op_deaths`, for type in {flash, smoke}; also report overall.
+- **Phase 0 decision (2026-12-09, human approved "ikut cadangan"):** GRID has no blind event and no detonation or landing position, only the caster's position, aim and velocity at each cast (`val-ability-supplements`). The radius logic is not possible. UDV is therefore an **ESTIMATE based on casts**, and the UI must label it so.
+- **op_death:** the player dies while holding an Operator (Operator held at the end of the buy phase and not dropped, or Operator damage dealt earlier in the round).
+- **Counted as disrupted:** an enemy cast of an ability of the given type occurs within **3.0 s before the death**, and the angle between the caster's `view` (interpolated at the cast) and the direction from the caster to the victim is **<= 30 degrees** (angle to be tuned in Phase 2 and recorded here).
+- Positions come from the supplement `interpolated` frame; skip casts whose `quality` is not `ok` or `missing_after` with a near frame, and flag series at 1 Hz (VCT Americas 2025) as lower precision.
+- **Ability classification (PROPOSED, from VALORANT knowledge, NOT verified against the data; human must review before Phase 2 uses it):**
+  - flash: `flashpoint`, `flash-drive`, `blindside`, `dizzy`, `curveball`; borderline: `guiding-light`, `paranoia`.
+  - smoke: `sky-smoke`, `dark-cover`, `nebula-dissipate`, `poison-cloud`, `toxic-screen`, `cloudburst`; borderline (block vision): `cyber-cage`, `high-tide`, `cascade`.
+  - Borderline abilities are excluded until the human decides.
+- Fallback if Phase 2 shows the estimate is too noisy: drop UDV (sacrifice order in docs/BUILD_PLAN.md).
 
 ## 5. Re-Peek Aggression Score
 `RPA = operator_duels_followed_by_second_damage_or_kill_within_4s / operator_duels` (damage-or-kill form, since no shot events exist; the shot-based form `shots_followed_by_second_duel_within_4s / operator_shots_that_started_a_duel` is retired)
@@ -45,7 +53,5 @@ Common terms
 - Unit test with a hand-computed example (tiny synthetic series) in `backend/tests/`.
 - Returned by the API with `n`, `confidence` and the list of evidence `(series_id, game_number, round_number)`.
 
-## Phase 0 findings that need a human decision before Phase 2 (see docs/DATA_REPORT.md)
-- **OPR:** `money` at the end of the buy phase is the balance after buying, so the "credits >= 4,700" eligibility test is not meaningful as written. Operator ownership at buy end is directly readable from inventory. Proposed: eligible = holds an Operator at freeze end, or `money + loadoutValue` >= 4,700. Not yet adopted.
-- **UDV:** no blind event and no detonation or landing position anywhere in the data; only the cast position, view and velocity of the caster. The radius logic above cannot be implemented as written. Options are listed in DATA_REPORT. Not yet adopted.
-- **Anchor Concentration:** no shot events; kill and death positions as written, and the shooter position at Operator damage events is also available.
+## Phase 0 findings (resolved)
+- OPR and UDV were redefined above after the human approved the proposals on 2026-12-09. Anchor Concentration: no shot events, so kill and death positions are used, and the shooter position at Operator damage events may be added; the UI states which source was used.
