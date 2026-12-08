@@ -54,3 +54,4 @@ Thumbs.db
 .cache/
 *.sqlite
 !fixtures/llm_cache/*.sqlite
+_reference/
