@@ -6,7 +6,8 @@ This is the intended design. Sections get a "Built" note with a commit hash as e
 GRID files (.jsonl.zst)
    |  Phase 1: streaming parser (zstandard + orjson + Pydantic)
    v
-DuckDB tables: series, games, rounds, players, events, shots, utility
+DuckDB tables: series, games, players, rounds, round_players, kills, damage, ability_events, casts, operator_rounds (no shots table: GRID has no shot events)
+   [Built, Phase 1: ingest/schema.py, parser.py, extract.py, loader.py, cli.py]
    |  Phase 2: SQL + NumPy feature engine, coordinate transformer, clustering
    v
 Per player/map/side feature dossier  (numbers + evidence round IDs)

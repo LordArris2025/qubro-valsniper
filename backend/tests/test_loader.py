@@ -75,5 +75,14 @@ def test_meta_validity_marks_invalid_session(
         f"val,{SERIES_ID},{GAME_ID},1,False\n"
         "lol,1,other,1,True\n"
     )
-    assert apply_meta_validity(con, csv) == 1
+    assert apply_meta_validity(con, csv) == (1, 0)
+    assert con.execute("SELECT valid FROM games").fetchone() == (False,)
+
+
+def test_game_missing_from_meta_is_a_stub_and_invalid(
+    con: duckdb.DuckDBPyConnection, tmp_path: Path
+) -> None:
+    csv = tmp_path / "games.csv"
+    csv.write_text("title,series_id,game_id,session,session_valid\nval,1,other,1,True\n")
+    assert apply_meta_validity(con, csv) == (0, 1)
     assert con.execute("SELECT valid FROM games").fetchone() == (False,)

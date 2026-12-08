@@ -109,10 +109,12 @@ def load_series(con: duckdb.DuckDBPyConnection, rows: SeriesRows) -> None:
         raise
 
 
-def apply_meta_validity(con: duckdb.DuckDBPyConnection, games_csv: Path) -> int:
+def apply_meta_validity(con: duckdb.DuckDBPyConnection, games_csv: Path) -> tuple[int, int]:
     """Set ``games.valid`` from ``meta/games.csv`` (``session_valid``), VALORANT rows only.
 
-    Returns the number of game rows that received a value.
+    A game present in the feed but absent from the meta table is a stub (observed: 1 to 2 rounds,
+    no kills, the same ``game_number`` as the real game) and is marked ``valid = false``.
+    Returns ``(matched, unmatched)`` game-row counts.
     """
     con.execute(
         """
@@ -125,7 +127,11 @@ def apply_meta_validity(con: duckdb.DuckDBPyConnection, games_csv: Path) -> int:
         [str(games_csv)],
     )
     row = con.execute("SELECT count(*) FROM games WHERE valid IS NOT NULL").fetchone()
-    return int(row[0]) if row else 0
+    matched = int(row[0]) if row else 0
+    row = con.execute("SELECT count(*) FROM games WHERE valid IS NULL").fetchone()
+    unmatched = int(row[0]) if row else 0
+    con.execute("UPDATE games SET valid = false WHERE valid IS NULL")
+    return matched, unmatched
 
 
 OPERATOR_ROUNDS_SQL = """
