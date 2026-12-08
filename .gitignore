@@ -1,0 +1,56 @@
+# Secrets and local config
+.env
+.env.*
+!.env.example
+*.key
+key.json
+
+# Raw / large data (never commit full GRID data)
+data/raw/
+data/grid/
+*.jsonl.zst
+*.parquet
+*.duckdb
+*.duckdb.wal
+!data/sample/**/*.jsonl.zst
+!fixtures/**/*.parquet
+
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+*.egg-info/
+dist/
+build/
+
+# Node
+node_modules/
+frontend/dist/
+.vite/
+
+# JetBrains: commit shared project config as evidence, ignore machine-local and noisy files
+.idea/workspace.xml
+.idea/usage.statistics.xml
+.idea/shelf/
+.idea/dictionaries/
+.idea/httpRequests/
+.idea/dataSources.local.xml
+.idea/**/dataSources/
+.idea/aws.xml
+.idea/*.iws
+http-client.private.env.json
+# NOTE: .idea/, .junie/ and .air/ are otherwise tracked on purpose (hackathon evidence).
+# Before every push: grep them for keys. scripts/check_evidence.py does this.
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Local LLM cache from live runs (the committed demo cache lives in fixtures/llm_cache/)
+.cache/
+*.sqlite
+!fixtures/llm_cache/*.sqlite
