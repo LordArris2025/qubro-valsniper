@@ -9,7 +9,8 @@ Hand-computed facts (the tests assert these):
   (first kill of the round, Operator weapon).
 - Round 2: 101 holds an Operator and is killed first by 201 (vandal) at +12.000 s.
 - Round 3: nobody holds an Operator; 102 kills 202 (vandal) at +40.000 s.
-- Operator rounds for 101: 2. Opening duels (first kill within 25 s, Operator involved): 2.
+- Round 1 ends with 101 still holding the Operator; rounds 2 and 3 end without one.
+- Operator rounds for 101: 2 (round 1 acquired in the buy phase, round 2 carried over). Opening duels (first kill within 25 s, Operator involved): 2.
 - 23 envelope lines, 26 events (see ``SYNTH_ENVELOPES`` / ``SYNTH_EVENTS``).
 """
 
@@ -184,7 +185,24 @@ def build_series() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             "id": GAME_ID,
             "state": {
                 "id": GAME_ID,
+                "sequenceNumber": 1,
                 "map": {"id": "synth-map-id", "name": "synthmap", "bounds": BOUNDS},
+                "teams": [
+                    {
+                        "id": tid,
+                        "name": t["name"],
+                        "side": t["side"],
+                        "players": [
+                            {
+                                "id": pid,
+                                "name": f"synth{pid}",
+                                "character": {"id": "synthagent", "name": "synthagent"},
+                            }
+                            for pid in t["players"]
+                        ],
+                    }
+                    for tid, t in TEAMS.items()
+                ],
             },
         }
         b.add(fs, [_event(b, f"gsr{n}", "game-started-round", game, {"type": "round", "id": rid})])
@@ -315,7 +333,21 @@ def build_series() -> tuple[list[dict[str, Any]], list[dict[str, Any]]]:
             t_kill + 20.0,
             [_event(b, f"twr{n}", "team-won-round", {"type": "team", "id": winner}, rnd)],
         )
-        b.add(t_kill + 20.0, [_event(b, f"ger{n}", "game-ended-round", game, rnd)])
+        end_inv = {"101": ["melee", "operator"]} if n == 1 else {}  # 101 survives round 1 only
+        b.add(
+            t_kill + 20.0,
+            [
+                _event(
+                    b,
+                    f"ger{n}",
+                    "game-ended-round",
+                    game,
+                    rnd,
+                    full=True,
+                    seriesState=_series_state(end_inv),
+                )
+            ],
+        )
     b.add(
         500.0,
         [
