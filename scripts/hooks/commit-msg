@@ -1,0 +1,11 @@
+#!/usr/bin/env sh
+# Requires a tool tag at the start of every commit message so the build history is auditable.
+# Allowed: [JB:Air] [JB:Junie] [JB:PyCharm] [Manual] [Scaffold]
+first_line=$(head -n 1 "$1")
+case "$first_line" in
+  "[JB:Air]"*|"[JB:Junie]"*|"[JB:PyCharm]"*|"[Manual]"*|"[Scaffold]"*) exit 0 ;;
+  Merge*|Revert*) exit 0 ;;
+esac
+echo "Commit message must start with one of: [JB:Air] [JB:Junie] [JB:PyCharm] [Manual] [Scaffold]" >&2
+echo "Tag it with the tool that really produced the change." >&2
+exit 1

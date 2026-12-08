@@ -1,0 +1,30 @@
+[project]
+name = "valsniper"
+version = "0.0.0"
+description = "Qubro ValSniper: VALORANT Operator tendency and sniper profiler"
+requires-python = ">=3.12"
+license = { text = "AGPL-3.0-or-later" }
+dependencies = [
+  "zstandard",
+  "orjson",
+  "pydantic>=2",
+  "duckdb",
+  "numpy",
+  "scipy",
+  "shapely",
+  "scikit-learn",
+  "fastapi",
+  "uvicorn[standard]",
+  "httpx",
+]
+
+[project.optional-dependencies]
+dev = ["pytest", "pytest-asyncio", "ruff"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.pytest.ini_options]
+testpaths = ["backend/tests"]
+pythonpath = ["backend/src"]

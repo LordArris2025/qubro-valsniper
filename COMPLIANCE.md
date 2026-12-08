@@ -1,0 +1,22 @@
+# Compliance: rule to evidence
+
+Project: Qubro ValSniper. Hackathon: Cloud9 x JetBrains: Sky's the Limit 2026. Category 1 (VAL/GC). Status words: VERIFIED (checked, with evidence), PLANNED, PENDING.
+
+| Rule (Official Rules) | Evidence | Status |
+|---|---|---|
+| Built with at least one JetBrains tool | PyCharm, Air, Junie; [docs/evidence/](docs/evidence/README.md) | PENDING (builds start after scaffold) |
+| Public repo on GitHub/GitLab/Bitbucket with all source, assets and run instructions | This repo; run steps in README | PENDING (not yet pushed) |
+| Open-source licence file at root, detectable in About | `LICENSE` (full AGPL-3.0 text) | PENDING (verify GitHub shows it after push) |
+| `.idea`, `.junie`, `.air` committed as evidence (encouraged) | tracked, secrets scanned by `scripts/check_evidence.py` | PENDING |
+| Text description naming JetBrains tools and what each did | README and AI_SHOWCASE | PENDING |
+| Methodology write-up | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | PENDING (sections to complete) |
+| Working project accessible to judges, free, no restriction until judging ends (3 Feb 2027) | Runs from repo on fixtures, no key | PLANNED |
+| Functions as depicted in video and description | Fresh-clone test recorded in METHODOLOGY | PENDING |
+| Demo video under 3 min, public on YouTube, no copyrighted music or third-party trademarks | Video link in JUDGES.md | PENDING |
+| Third-party data and APIs: rights to use | GRID data per its terms (not redistributed); LLM API per its terms | PENDING (read GRID terms, record in `data/README.md`) |
+| Riot policies: original assets only | Original minimal vector radar and icons; disclaimer in README | PLANNED |
+| New or significantly updated project after 17 Nov 2026 | Built from scratch in this repo; first commit dated Dec 2026 | VERIFIED by git history |
+| No financial or preferential support from Sponsor/Administrator/Promotion Entities | Entrant to confirm and state here | PENDING (entrant statement) |
+| English materials | all docs in English | PLANNED |
+| Bonus: link to `AI_SHOWCASE.md` | in repo | PENDING |
+| Entrant eligibility (age of majority, not a promotion entity or judge-affiliated, eligible country) | Entrant to confirm | PENDING (entrant statement) |
