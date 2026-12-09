@@ -1,7 +1,8 @@
 """Validate a brief against the input it was written from (grounding rules, BLUEPRINT 4.3).
 
 Rejects: a cited round or hotspot that is not in the input, a timing window that is not the
-input's, a number in the text that is not in the input, a Low-confidence brief with no caveat.
+input's, a number in the text that is not in the input or that sits in a sentence which does not
+name the metric it belongs to (a real model called Anchor Concentration "accuracy"), a Low-confidence brief with no caveat.
 Forces: ``confidence_level`` to follow n (>= 15 high, 8 to 14 medium, below 8 low).
 """
 
@@ -52,6 +53,61 @@ def allowed_numbers(p: DossierInput) -> list[float]:
     return nums
 
 
+KEYWORDS: dict[str, tuple[str, ...]] = {
+    "OPR": ("opr", "presence", "eligible", "operator round"),
+    "OPI": ("opi", "opening", "pick", "first kill", "duel"),
+    "AC": (
+        "anchor",
+        "concentrat",
+        "cell",
+        "hotspot",
+        "position",
+        "spot",
+        "top 3",
+        "angle",
+        "norm",
+        "baseline",
+    ),
+    "UDV": ("udv", "utility", "flash", "smoke", "disrupt"),
+    "RPA": ("re-peek", "repeek", "peek", "second", "engagement", "duel", "exposure"),
+    "TIMING": ("second", "timing", "contact", "window"),
+}
+
+
+def numbers_by_label(p: DossierInput) -> dict[str, list[float]]:
+    """Allowed numbers grouped by the metric they belong to; counts live under ``COUNT``."""
+    out: dict[str, list[float]] = {k: [] for k in (*KEYWORDS, "COUNT")}
+    out["COUNT"] += [float(p.operator_rounds), float(p.timing_n)]
+    if p.timing_window_sec is not None:
+        out["TIMING"].append(p.timing_window_sec)
+    for m in p.metrics:
+        out["COUNT"].append(float(m.n))
+        label = m.name
+        if m.value is not None:
+            out[label] += [m.value, m.value * 100, abs(m.value), abs(m.value) * 100]
+        for v in m.details.values():
+            if isinstance(v, int | float) and not isinstance(v, bool):
+                (out["COUNT"] if isinstance(v, int) and v > 1 else out[label]).extend(
+                    [float(v), float(v) * 100]
+                )
+    for h in p.hotspots:
+        out["AC"] += [h.share, h.share * 100]
+        out["COUNT"] += [float(h.count), float(h.cell[0]), float(h.cell[1])]
+    return out
+
+
+def _context_ok(text_number: str, sentence: str, labels: dict[str, list[float]]) -> bool:
+    """A number tied to a metric must sit in a sentence that names that metric (or is a count)."""
+    x = float(text_number)
+    decimals = len(text_number.split(".")[1]) if "." in text_number else 0
+    tol = 0.5 * 10**-decimals + 1e-9
+    matched = [k for k, vals in labels.items() if any(abs(x - a) <= tol for a in vals)]
+    if not matched or "COUNT" in matched:
+        return True
+    low = sentence.lower()
+    return any(kw in low for k in matched for kw in KEYWORDS.get(k, ()))
+
+
 def _number_ok(text_number: str, allowed: list[float]) -> bool:
     x = float(text_number)
     if x in SMALL_INTS:
@@ -97,10 +153,16 @@ def validate_brief(brief: CoachingBrief, payload: DossierInput) -> ValidationRes
         )
 
     allowed = allowed_numbers(payload)
+    labels = numbers_by_label(payload)
     for where, text in _texts(brief):
-        for m in NUMBER_RE.findall(text):
-            if not _number_ok(m, allowed):
-                res.errors.append(f"{where}: number {m} is not in the input")
+        for sentence in re.split(r"(?<=[.!?])\s+", text):
+            for m in NUMBER_RE.findall(sentence):
+                if not _number_ok(m, allowed):
+                    res.errors.append(f"{where}: number {m} is not in the input")
+                elif float(m) not in SMALL_INTS and not _context_ok(m, sentence, labels):
+                    res.errors.append(
+                        f"{where}: number {m} is not attached to the metric it belongs to"
+                    )
 
     if brief.confidence_level != payload.confidence:
         res.forced.append(f"confidence_level {brief.confidence_level} -> {payload.confidence}")

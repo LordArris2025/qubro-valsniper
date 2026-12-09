@@ -33,7 +33,7 @@ from valsniper.llm.schema import CoachingBrief, DossierInput
 log = logging.getLogger(__name__)
 DEFAULT_MODEL = "muse-spark-1.3"
 DEFAULT_BASE_URL = "https://api.meta.ai/v1"
-MAX_COMPLETION_TOKENS = 4000
+MAX_COMPLETION_TOKENS = 8000  # reasoning tokens share this cap; 4000 cut a real answer off
 
 
 class MuseSparkProvider:
@@ -106,7 +106,10 @@ class MuseSparkProvider:
         """Ask the model for a brief; raise ProviderError on any failure."""
         data = await self._post(self._body(payload))
         try:
-            content = data["choices"][0]["message"]["content"]  # assumed layout, see module doc
+            choice = data["choices"][0]
+            if choice.get("finish_reason") == "length":
+                raise ProviderError("answer cut off (finish_reason=length): raise the token cap")
+            content = choice["message"]["content"]
             return CoachingBrief.model_validate(orjson.loads(content))
         except (KeyError, IndexError, TypeError, orjson.JSONDecodeError, ValidationError) as exc:
             raise ProviderError(f"could not read the model answer ({type(exc).__name__})") from exc

@@ -84,3 +84,19 @@ def test_input_dataset_hash_is_stable_and_content_sensitive() -> None:
 def test_schema_rejects_malformed_brief(bad: dict) -> None:  # type: ignore[type-arg]
     with pytest.raises(ValueError):
         good(**bad)
+
+
+def test_number_must_sit_next_to_the_metric_it_belongs_to() -> None:
+    # Real failure from the live model: AC (91% here) described as "accuracy".
+    bad = good(tendency_headline="The player converted at 91% accuracy.")
+    r = validate_brief(bad, make_payload())
+    assert not r.ok and "not attached to the metric" in r.errors[0]
+    ok = good(tendency_headline="The top 3 cells hold 91% of the Operator positions.")
+    assert validate_brief(ok, make_payload()).ok
+    assert validate_brief(good(tendency_headline="Seen in 4 rounds."), make_payload()).ok
+    assert not validate_brief(
+        good(tendency_headline="Cells are used 80% of the time."), make_payload()
+    ).ok
+    assert validate_brief(
+        good(tendency_headline="OPR is 80% of eligible rounds."), make_payload()
+    ).ok

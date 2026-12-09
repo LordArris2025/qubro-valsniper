@@ -36,7 +36,7 @@ def test_success_parses_the_brief_and_sends_the_key_and_grounded_prompt() -> Non
     assert rf["type"] == "json_schema" and rf["json_schema"]["name"] == "CoachingBrief"
     assert "tendency_headline" in rf["json_schema"]["schema"]["properties"]
     assert (
-        seen["body"]["reasoning_effort"] == "low" and seen["body"]["max_completion_tokens"] == 4000
+        seen["body"]["reasoning_effort"] == "low" and seen["body"]["max_completion_tokens"] == 8000
     )
     system, user = seen["body"]["messages"]
     assert "ONLY the JSON supplied" in system["content"] and P.player_id in user["content"]
@@ -104,3 +104,11 @@ def test_provider_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("MUSE_BASE_URL", "https://x.test/v1/")
     p2 = provider_from_env()
     assert p2 is not None and p2.base_url == "https://x.test/v1"
+
+
+def test_answer_cut_off_by_the_token_cap_is_reported_clearly() -> None:
+    cut = {
+        "choices": [{"finish_reason": "length", "message": {"content": '{"tendency_headline": "x'}}]
+    }
+    with pytest.raises(ProviderError, match="cut off"):
+        asyncio.run(client(lambda r: httpx.Response(200, json=cut)).generate(P))
