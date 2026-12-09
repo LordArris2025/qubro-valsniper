@@ -3,7 +3,7 @@
 **AI-powered VALORANT Operator tendency and sniper profiler for pre-match coaching.**
 Cloud9 x JetBrains: Sky's the Limit Hackathon 2026. Category 1 (VAL/GC), Operator Tendency & Sniper Profiler blueprint. Bonus track: Best AI-Powered Workflow Story.
 
-> **Status: build in progress.** This repository starts as a documentation and evidence scaffold. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm and JetBrains Air so far; see "Built with JetBrains"), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
+> **Status (2026-12-09): the application runs; polish and submission are in progress.** The backend, the AI layer and the workbench exist and are tested (see the table below); the demo video and the hosted demo are still pending. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm and JetBrains Air so far; see "Built with JetBrains"), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
 
 | | |
 |---|---|
@@ -38,12 +38,12 @@ Status words: VERIFIED = checked in code or by a run recorded in the evidence lo
 | Ingestion (`.jsonl.zst` to DuckDB) | VERIFIED: 857 of 857 series loaded locally, 0 bad lines, 22 tests green. Known limits: retraction (`!`) events are skipped (15,712), stub games excluded via `meta/games.csv`, Operator ownership origin is inferred |
 | Spatial transform and five metrics | VERIFIED: unit-square transform, 12 x 12 grid bins and OPR, OPI, Anchor Concentration, UDV, Re-Peek, each with hand-computed tests (42 tests green); run on real data for 3 players on 2 maps each; 3 rounds checked by hand against the raw feed. Caveats: Anchor Concentration is only a few points above the map baseline on real data ([docs/SPATIAL.md](docs/SPATIAL.md)), UDV is a cast-based estimate, OPR eligibility is an estimate |
 | LLM layer with cache and offline fixtures | VERIFIED: payload schema, grounding validator (including number-to-metric context), SQLite cache, provider chain, deterministic template; 5 real Muse Spark calls passed the validator after 3 prompt iterations (one call was cut off by the token cap and one mislabelled a metric, both fixed). The committed demo fixture holds aggregates and round ids only, with player names removed; its briefs are template text unless regenerated with a key (`make fixtures`) |
-| FastAPI backend and React/Canvas workbench | VERIFIED: 86 backend tests, UI unit tests and a Playwright smoke test (player, map and side, five metric cards with n and confidence, brief with its source, round selection, export link) pass on a fresh clone; screenshot in `docs/evidence/screenshots/`. Not yet reviewed by a coach; no hosted demo |
+| FastAPI backend and React/Canvas workbench | VERIFIED: 91 backend tests, 2 UI unit tests and 5 Playwright tests (including layout at 1366x650, 1214x642 and 1280x600) (player, map and side, five metric cards with n and confidence, brief with its source, round selection, export link) pass on a fresh clone; screenshot in `docs/evidence/screenshots/`. Not yet reviewed by a coach; no hosted demo |
 | Runs for a judge with no API key | VERIFIED on a fresh clone in an empty folder (2026-12-09): `make setup`, `make test` and `make demo` work with no GRID data, no network and no key. Needs Python 3.12+ and Node 20+ |
 
 ## Run it
 
-Needs Python 3.12+ and Node 20+ (Node only builds the UI). No API key, no GRID data and no network are needed for the demo.
+Needs Python 3.12+ and Node 20+ (Node only builds the UI). Tested on Python 3.14.7 and Node 24.22 only; older versions are untested. No API key, no GRID data and no network are needed for the demo.
 
 ```
 git clone https://github.com/LordArris2025/qubro-valsniper.git

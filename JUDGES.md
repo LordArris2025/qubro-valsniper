@@ -13,7 +13,12 @@
 **What a coach gets:** a per-player, per-map dossier with five defined metrics, a minimap of anchor positions, evidence rounds to open, and an AI-written counter-play brief that can only cite those rounds.
 
 ## 30-second way to try it
-PENDING until the code freeze. The target is: clone, run the documented demo command, open the local page, pick a player and read the briefing card, with no API key and no GRID download.
+```
+git clone https://github.com/LordArris2025/qubro-valsniper.git
+cd qubro-valsniper
+./demo.sh
+```
+It sets itself up the first time (Python 3.12+ and Node 20+ needed), starts the app and opens your browser. Pick a player on the left, a map and a side; the five metric cards, the minimap and the counter-play brief appear. No API key, no GRID data and no network are needed. The badge in the top bar says OFFLINE DEMO. Measured on a fresh clone: setup plus first start about a minute, then the judge path (open, pick a player, read the brief) in a few seconds. If port 8000 is busy the script uses the next free one. Details and other commands: README.
 
 ## Where to find things
 | Criterion | Look at |
