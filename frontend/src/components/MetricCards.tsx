@@ -72,7 +72,7 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
           if (!m) return null;
           const b = cardBody(m);
           return (
-            <article className="mc" key={def.name} data-testid={`metric-${def.name}`}>
+            <article className={`mc${def.name === "RPA" ? " wide" : ""}`} key={def.name} data-testid={`metric-${def.name}`}>
               <div className="top">
                 <span className="nm">{def.title}</span>
                 {def.estimate && <span className="est" title="Estimate: GRID has no purchase or blind events">estimate</span>}
@@ -87,9 +87,6 @@ export function MetricCards({ metrics }: { metrics: Metric[] }) {
             </article>
           );
         })}
-        <div className="legend-note">
-          Computed from GRID events by code, never by the AI. <b>Estimate</b>: GRID has no purchase or blind events. Anchor is shown against the map norm.
-        </div>
       </div>
     </section>
   );

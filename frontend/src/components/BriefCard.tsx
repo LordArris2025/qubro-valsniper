@@ -62,7 +62,7 @@ export function BriefCard({ out, profile, side, selectedRef, onCite }: Props) {
       </div>
       <div className="panel-pad row" style={{ borderTop: "1px solid var(--line)" }}>
         <span style={{ fontSize: 11, color: "var(--dim)", flex: 1 }}>
-          Every number is computed by code; the text may cite only rounds in its input.
+          Numbers are computed by code, never by the AI, and the text may cite only rounds in its input. Estimate: GRID has no purchase or blind events.
         </span>
         <a className="btn primary" href={api.briefingUrl(profile.player.player_id, profile.payload.map_name, side)}
           target="_blank" rel="noreferrer" data-testid="export">Export briefing</a>
