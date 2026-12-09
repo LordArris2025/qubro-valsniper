@@ -9,6 +9,8 @@ Rules from the Official Rules: under 3 minutes, shows the project working on the
 - Rehearse once with `./demo.sh` so the first-run set-up is not on camera (it is already done); start the recording with the app already open or just launching.
 - Say "Operator" for the rifle and "the game" or "tactical shooter" for the title. Avoid showing any game logo or artwork; this project has none.
 
+Timing check: the narration below is 325 words, about 2:10 at a normal speaking pace; the rest of the time is pauses while you click. If your first take runs over 3:00, cut the 'How it was built' scene to two sentences.
+
 ## Script (what you say / what is on screen)
 
 **0:00 to 0:15. The problem.** Screen: the project title on a plain dark slide, or the empty app.
