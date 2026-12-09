@@ -53,3 +53,7 @@ Thumbs.db
 *.sqlite
 !fixtures/llm_cache/*.sqlite
 _reference/
+
+# Playwright output
+frontend/test-results/
+frontend/playwright-report/

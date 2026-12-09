@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "valsniper"
-version = "0.0.0"
+version = "0.1.0"
 description = "Qubro ValSniper: VALORANT Operator tendency and sniper profiler"
 requires-python = ">=3.12"
 license = { text = "AGPL-3.0-or-later" }
@@ -13,17 +13,14 @@ dependencies = [
   "orjson",
   "pydantic>=2",
   "duckdb",
-  "numpy",
-  "scipy",
-  "shapely",
-  "scikit-learn",
   "fastapi",
   "uvicorn[standard]",
   "httpx",
 ]
 
 [project.optional-dependencies]
-dev = ["pytest", "pytest-asyncio", "ruff"]
+dev = ["pytest", "ruff"]
+analysis = ["numpy"]  # only for scripts/spatial_experiments.py
 
 [tool.ruff]
 line-length = 100

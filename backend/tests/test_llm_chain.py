@@ -77,7 +77,7 @@ def test_cache_hit_avoids_the_live_call(tmp_path: Path) -> None:
     cache.put(p, template_brief(p), "live", "m")
     live = FakeLive(error="should not be called")
     res = run(BriefService(cache, live).get_brief(p))
-    assert res.source == "cache" and live.calls == 0 and res.model == "m"
+    assert res.source == "cache" and live.calls == 0 and res.model == "m" and res.origin == "live"
 
 
 def test_live_result_is_cached_then_served_from_cache(tmp_path: Path) -> None:

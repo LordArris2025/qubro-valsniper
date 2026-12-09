@@ -37,6 +37,9 @@ class BriefResult:
     source: Source
     warnings: list[str] = field(default_factory=list)
     model: str | None = None
+    origin: str | None = (
+        None  # for a cache hit: how the stored brief was first made (live/template)
+    )
 
 
 class BriefService:
@@ -55,7 +58,7 @@ class BriefService:
             if hit is not None:
                 check = validate_brief(hit.brief, payload)
                 if check.ok:
-                    return BriefResult(check.brief, "cache", warnings, hit.model)
+                    return BriefResult(check.brief, "cache", warnings, hit.model, hit.source)
                 warnings.append("cached brief failed validation and was ignored")
         if self.live is not None:
             for attempt in range(1, self.attempts + 1):
@@ -68,7 +71,7 @@ class BriefService:
                 if check.ok:
                     if self.cache is not None:
                         self.cache.put(payload, check.brief, "live", self.live.model)
-                    return BriefResult(check.brief, "live", warnings, self.live.model)
+                    return BriefResult(check.brief, "live", warnings, self.live.model, "live")
                 warnings.append(
                     f"live brief rejected by the validator (attempt {attempt}): "
                     + "; ".join(check.errors[:3])
@@ -76,4 +79,4 @@ class BriefService:
         fallback = validate_brief(template_brief(payload), payload)
         if not fallback.ok:  # a bug in the template, never silently ship it
             raise RuntimeError("template brief failed validation: " + "; ".join(fallback.errors))
-        return BriefResult(fallback.brief, "template", warnings)
+        return BriefResult(fallback.brief, "template", warnings, None, "template")

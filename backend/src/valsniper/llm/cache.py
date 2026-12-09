@@ -35,8 +35,11 @@ class StoredBrief:
 class BriefCache:
     """Small SQLite wrapper; the file and its folder are created on first use."""
 
-    def __init__(self, path: str | Path) -> None:
+    def __init__(self, path: str | Path, readonly: bool = False) -> None:
         self.path = Path(path)
+        self.readonly = readonly
+        if readonly:
+            return  # a committed fixture file: never created, never written
         self.path.parent.mkdir(parents=True, exist_ok=True)
         with self._con() as con:
             con.execute(DDL)
@@ -64,7 +67,9 @@ class BriefCache:
     def put(
         self, p: DossierInput, brief: CoachingBrief, source: str, model: str | None = None
     ) -> None:
-        """Insert or replace the brief for this payload."""
+        """Insert or replace the brief for this payload (a no-op on a read-only cache)."""
+        if self.readonly:
+            return
         with self._con() as con:
             con.execute(
                 "INSERT OR REPLACE INTO briefs VALUES (?,?,?,?,?,?,?,?,?)",

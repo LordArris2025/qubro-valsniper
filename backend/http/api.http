@@ -1,0 +1,27 @@
+### PyCharm HTTP Client: the API on http://127.0.0.1:8000 (run `make demo` first).
+### Select the "dev" environment in http-client.env.json.
+
+### Mode and AI link
+GET {{BASE}}/api/status
+
+### Teams, players, maps
+GET {{BASE}}/api/teams
+###
+GET {{BASE}}/api/players
+###
+GET {{BASE}}/api/maps?player=15059
+
+### Metrics, hotspots, heat and round cards
+GET {{BASE}}/api/profile?player_id=15059&map=lotus&side=both
+
+### Operator rounds for the drill-down
+GET {{BASE}}/api/rounds?player_id=15059&map=lotus&side=defender
+
+### Map outline (where fights happen)
+GET {{BASE}}/api/footprint?map=lotus
+
+### Profile plus the written brief (cache, live model if a key is set, else template)
+GET {{BASE}}/api/dossier?player_id=15059&map=lotus&side=both
+
+### Printable one-page briefing (open in a browser, then print or save as PDF)
+GET {{BASE}}/api/briefing?player_id=15059&map=lotus&side=both
