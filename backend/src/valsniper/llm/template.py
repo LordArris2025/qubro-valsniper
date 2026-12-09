@@ -6,7 +6,10 @@ from valsniper.llm.schema import CoachingBrief, DossierInput, EvidenceRef, Hotsp
 
 MAX_CITED = 12
 MAX_HOTSPOT_EVIDENCE = 5
-NORM_POINTS = 0.05  # at most this far above the map baseline counts as "the map's usual angles"
+# 90th percentile of the Anchor excess over the map baseline for players with n >= 15
+# (docs/SPATIAL.md, measured: p50 +0.04, p75 +0.09, p90 +0.13). Below it is the usual range.
+USUAL_RANGE = 0.13
+MIN_POSITIONS = 15
 
 
 def _pct(x: float) -> str:
@@ -54,18 +57,26 @@ def _plan(p: DossierInput) -> list[str]:
     if p.hotspots and ac.value is not None:
         top = p.hotspots[0]
         line = (
-            f"Prepare for the busiest Operator cell ({top.cell[0]},{top.cell[1]}): {_pct(top.share)} "
-            f"of {ac.n} kill and death positions."
+            f"Busiest Operator cell ({top.cell[0]},{top.cell[1]}) holds {_pct(top.share)} of {ac.n} "
+            f"kill and death positions; the top 3 cells hold {_pct(ac.value)}."
         )
         base, exc = ac.details.get("map_baseline"), ac.details.get("excess_over_baseline")
         if isinstance(base, float) and isinstance(exc, float):
-            if exc <= NORM_POINTS:
+            gap = f"{round(exc * 100)} points above the map norm of {_pct(base)}"
+            if exc <= 0:
+                line += f" The map norm for the top 3 cells is {_pct(base)}, so no more concentrated than usual."
+            elif exc <= USUAL_RANGE:
                 line += (
-                    f" That is only {round(exc * 100)} points above the map norm of {_pct(base)}, so "
-                    "expect the usual angles of this map rather than a personal spot."
+                    f" That is {gap}, within the range typical for Operator players in this data, "
+                    "so expect the usual angles of this map rather than a personal spot."
+                )
+            elif ac.n >= MIN_POSITIONS:
+                line += (
+                    f" That is {gap}, more than for about nine in ten Operator players in this "
+                    "data: a distinct habit."
                 )
             else:
-                line += f" The map norm is {_pct(base)}, so this player favours it more than usual."
+                line += f" That is {gap}; with only {ac.n} positions that is too little to call a personal habit."
         plan.append(line)
     if udv.value is not None and udv.n > 0:
         flash, smoke = udv.details.get("flash"), udv.details.get("smoke")

@@ -59,6 +59,11 @@ def test_template_hand_values() -> None:
     assert b.caveats and "Small sample" in b.caveats[0]
     assert len(b.map_hotspots) == 2 and set(b.cited_rounds) <= set(R)
     assert "estimate" in b.counter_utility_plan[1]  # UDV line is labelled an estimate
+    # Anchor line compares like with like: top 3 cells (91%) against the top-3 map norm (50%)
+    assert "top 3 cells hold 91%" in b.counter_utility_plan[0]
+    # excess 0.41 but only 11 positions: not called a personal habit
+    assert "41 points above the map norm of 50%" in b.counter_utility_plan[0]
+    assert "too little to call a personal habit" in b.counter_utility_plan[0]
 
 
 def test_no_key_no_cache_returns_valid_template() -> None:
@@ -117,3 +122,21 @@ def test_cache_key_changes_with_data(tmp_path: Path) -> None:
     changed = p.model_copy(update={"timing_window_sec": 20.0}).with_hash()
     assert cache.get(p) is not None and cache.get(changed) is None
     assert [s.payload.player_id for s in cache.list_all()] == ["p1"]
+
+
+def test_anchor_line_wording_for_each_excess_band() -> None:
+    def line(excess: float, n: int = 20) -> str:
+        p = make_payload()
+        ms = [
+            m.model_copy(update={"n": n, "details": {**m.details, "excess_over_baseline": excess}})
+            if m.name == "AC"
+            else m
+            for m in p.metrics
+        ]
+        return template_brief(p.model_copy(update={"metrics": ms})).counter_utility_plan[0]
+
+    assert "no more concentrated than usual" in line(-0.03)
+    assert "4 points above" in line(0.04) and "within the range typical" in line(0.04)
+    assert "13 points above" in line(0.13) and "within the range typical" in line(0.13)  # boundary
+    assert "nine in ten" in line(0.14) and "distinct habit" in line(0.14)
+    assert "too little to call a personal habit" in line(0.14, n=14)

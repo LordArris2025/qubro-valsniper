@@ -17,8 +17,8 @@ Bonus track: Best AI-Powered Workflow Story. This file is written during the bui
 Phase prompts in [docs/build-prompts/](docs/build-prompts/00_HOW_TO_USE.md); project rules in [.junie/guidelines.md](.junie/guidelines.md). Each phase has a gate, and nothing moves on until tests pass.
 
 ## Stories (TO COMPLETE, one per phase, real examples only)
-1. **Schema discovery.** What the agent found in the GRID files, what surprised us, time compared with doing it by hand.
-2. **Spatial math.** A bug the debugger exposed; the agent's first attempt and our correction.
+1. **Schema discovery** (written 2026-12-09, evidence rows 2 and 4). The agent streamed 20 of 857 series and answered the validation checklist from counts: no shot events and no blind events exist, flash/smoke data is cast-only, and the end-of-buy-phase inventory (the only way to see who holds an Operator) sits in `seriesState.games[].teams[].players[]`, not in the event actor or target. The full ingest later showed stub games and retraction events the sample had hidden. Time against doing it by hand was not measured, so no speed-up is claimed.
+2. **Spatial math** (evidence row 5; the debugger part is still TO COMPLETE). The agent's first grid-size table looked clean (stability rising to 0.80) but was an artefact of sample size; it re-measured against a same-n random baseline and found the real signal is weak (median +4 points). That changed the product: Anchor Concentration is now always shown next to its map baseline.
 3. **Grounding validator.** A case where the model invented a round and the validator caught it.
 4. **UI iteration.** Before and after screenshots, number of review rounds.
 5. **A change we rejected** and why.
@@ -27,4 +27,10 @@ Phase prompts in [docs/build-prompts/](docs/build-prompts/00_HOW_TO_USE.md); pro
 Commits by tool, sessions logged, tests, lines reviewed.
 
 ## What did not work
-TO COMPLETE. Honest failures are part of the story.
+Real failures so far, each with its evidence row or commit:
+- **Real data almost committed.** Before reading the data licence the agent put about 60 rows of real events into `DATA_REPORT.md`. The human's request to check the download against the official starter repo surfaced the licence; the commit was amended before any push and the generator now writes counts only (evidence row 3).
+- **A misleading statistic.** The raw split-half table in the grid experiment rose with grid size for the wrong reason (row 5).
+- **A wrong sentence the validator could not catch.** The template compared the busiest single cell with the map norm for the top 3 cells. Every number was in the input, so the grounding validator passed it; it was found only by reading the output on real data, then fixed and tested (row 6).
+- **A background job killed by a time limit.** The full 857-series ingest stopped at 793 because of the 30-minute background cap, not an error; `--resume` was added (row 4).
+- **An API the agent could not know.** Nothing in the repository documents the Muse Spark request format, so the live client is marked unverified instead of guessed (row 6).
+- The live model has not been called yet; no claim is made about its output quality.
