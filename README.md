@@ -48,9 +48,10 @@ Needs Python 3.12+ and Node 20+ (Node only builds the UI). No API key, no GRID d
 ```
 git clone https://github.com/LordArris2025/qubro-valsniper.git
 cd qubro-valsniper
-make setup     # venv, Python and UI dependencies
-make demo      # builds the UI and serves it with the API on http://127.0.0.1:8000
+./demo.sh      # sets everything up the first time, starts the app, opens your browser
 ```
+
+`./demo.sh` creates the Python environment, installs the backend, builds the UI (needs Node once), starts the app on a free port (8000 or the next one), waits until it answers and opens Chrome, or your default browser. Options: `--no-open`, `--port N`, `--live`, `--rebuild`, `--help`; set `BROWSER=firefox` to choose a browser. Ctrl+C stops it. On Windows use Git Bash or WSL. The same thing in two steps: `make setup` then `make demo` (open http://127.0.0.1:8000 yourself).
 
 The demo reads `fixtures/llm_cache/demo.sqlite`: aggregate profiles of three players (ids only), map outlines drawn from fight density, and the briefs. The badge in the top bar says OFFLINE DEMO.
 
