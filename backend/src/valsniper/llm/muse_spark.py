@@ -1,12 +1,18 @@
-"""Async client for the live Muse Spark model.
+"""Async client for the live Muse Spark model (Chat Completions, structured output).
 
-UNVERIFIED API SHAPE: the endpoint path, request body and response layout below follow the common
-chat-completions convention and are an ASSUMPTION. Nothing in this repository documents the real
-Muse Spark API. They are configurable (MUSE_CHAT_PATH) and only a real call, made once from the
-PyCharm HTTP Client (http/muse-live-check.http), can confirm or correct them. Until that call is
-logged in docs/evidence/EVIDENCE_LOG.md the live path must not be called VERIFIED. The tests use a
-mock transport and prove only the retry, timeout and parsing logic.
-The key comes from the environment and is never logged or put in an error message.
+Request shape taken from the official docs, read on 2026-12-09 (read through a summarising tool, so
+treat as unconfirmed until a real call succeeds): POST {base}/chat/completions with
+``Authorization: Bearer <key>``, body ``model``, ``messages``, ``response_format`` of type
+``json_schema``, ``max_completion_tokens``, ``reasoning_effort``; the text is in
+``choices[0].message.content``. Docs: https://dev.meta.ai/docs/protocols/chat-completions and
+https://dev.meta.ai/docs/structured-output. The default base URL is https://api.meta.ai/v1.
+``temperature`` is left unset because the docs advise it; the model always reasons, so the timeout
+is generous and 5xx (including 504) is retried.
+
+NOT VERIFIED by a real call yet: run ``scripts/check_muse_live.py`` with your key, then log it in
+docs/evidence/EVIDENCE_LOG.md. The tests below use a mock transport and prove only the retry,
+timeout and parsing logic. The key comes from the environment and is never logged or put in an
+error message.
 """
 
 from __future__ import annotations
@@ -26,6 +32,8 @@ from valsniper.llm.schema import CoachingBrief, DossierInput
 
 log = logging.getLogger(__name__)
 DEFAULT_MODEL = "muse-spark-1.3"
+DEFAULT_BASE_URL = "https://api.meta.ai/v1"
+MAX_COMPLETION_TOKENS = 4000
 
 
 class MuseSparkProvider:
@@ -36,26 +44,37 @@ class MuseSparkProvider:
         api_key: str,
         base_url: str,
         model: str = DEFAULT_MODEL,
-        timeout: float = 20.0,
+        timeout: float = 60.0,
         retries: int = 2,
         backoff: float = 0.5,
         chat_path: str = "/chat/completions",
+        reasoning_effort: str | None = "low",
         transport: httpx.AsyncBaseTransport | None = None,
     ) -> None:
         self._key = api_key
         self.base_url = base_url.rstrip("/")
         self.model = model
         self.timeout, self.retries, self.backoff = timeout, retries, backoff
+        self.reasoning_effort = reasoning_effort
         self.chat_path = chat_path if chat_path.startswith("/") else "/" + chat_path
         self._transport = transport
 
     def _body(self, payload: DossierInput) -> dict[str, Any]:
-        return {
+        body: dict[str, Any] = {
             "model": self.model,
             "messages": build_messages(payload),
-            "temperature": 0,
-            "response_format": {"type": "json_object"},
+            "max_completion_tokens": MAX_COMPLETION_TOKENS,
+            "response_format": {
+                "type": "json_schema",
+                "json_schema": {
+                    "name": "CoachingBrief",
+                    "schema": CoachingBrief.model_json_schema(),
+                },
+            },
         }
+        if self.reasoning_effort:
+            body["reasoning_effort"] = self.reasoning_effort
+        return body
 
     async def _post(self, body: dict[str, Any]) -> dict[str, Any]:
         last = "no attempt"
@@ -94,17 +113,15 @@ class MuseSparkProvider:
 
 
 def provider_from_env() -> MuseSparkProvider | None:
-    """Build the client from MUSE_API_KEY and MUSE_BASE_URL, or None when no key is set."""
-    key, base = (
-        os.environ.get("MUSE_API_KEY", "").strip(),
-        os.environ.get("MUSE_BASE_URL", "").strip(),
-    )
-    if not key or not base:
+    """Build the client from MUSE_API_KEY (MUSE_BASE_URL optional), or None when no key is set."""
+    key = os.environ.get("MUSE_API_KEY", "").strip()
+    if not key:
         return None
     return MuseSparkProvider(
         key,
-        base,
+        os.environ.get("MUSE_BASE_URL", "").strip() or DEFAULT_BASE_URL,
         model=os.environ.get("MUSE_MODEL", DEFAULT_MODEL),
-        timeout=float(os.environ.get("MUSE_TIMEOUT_S", "20")),
+        timeout=float(os.environ.get("MUSE_TIMEOUT_S", "60")),
         chat_path=os.environ.get("MUSE_CHAT_PATH", "/chat/completions"),
+        reasoning_effort=os.environ.get("MUSE_REASONING_EFFORT", "low") or None,
     )

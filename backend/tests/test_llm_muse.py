@@ -31,6 +31,13 @@ def test_success_parses_the_brief_and_sends_the_key_and_grounded_prompt() -> Non
     assert brief == template_brief(P)
     assert seen["auth"] == "Bearer sk-secret-123" and seen["url"].endswith("/v1/chat/completions")
     assert seen["body"]["model"] == "muse-spark-1.3"
+    assert "temperature" not in seen["body"]  # the docs advise leaving it unset
+    rf = seen["body"]["response_format"]
+    assert rf["type"] == "json_schema" and rf["json_schema"]["name"] == "CoachingBrief"
+    assert "tendency_headline" in rf["json_schema"]["schema"]["properties"]
+    assert (
+        seen["body"]["reasoning_effort"] == "low" and seen["body"]["max_completion_tokens"] == 4000
+    )
     system, user = seen["body"]["messages"]
     assert "ONLY the JSON supplied" in system["content"] and P.player_id in user["content"]
 
@@ -89,9 +96,11 @@ def test_unreadable_answers_raise_provider_error(response: httpx.Response) -> No
 def test_provider_from_env(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.delenv("MUSE_API_KEY", raising=False)
     monkeypatch.delenv("MUSE_BASE_URL", raising=False)
-    assert provider_from_env() is None
+    assert provider_from_env() is None  # no key: fully offline
     monkeypatch.setenv("MUSE_API_KEY", "k")
-    assert provider_from_env() is None  # a key without a base URL is not enough
-    monkeypatch.setenv("MUSE_BASE_URL", "https://x.test/v1")
     p = provider_from_env()
     assert p is not None and p.model == "muse-spark-1.3"
+    assert p.base_url == "https://api.meta.ai/v1"  # documented default
+    monkeypatch.setenv("MUSE_BASE_URL", "https://x.test/v1/")
+    p2 = provider_from_env()
+    assert p2 is not None and p2.base_url == "https://x.test/v1"

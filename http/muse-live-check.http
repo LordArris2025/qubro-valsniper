@@ -1,6 +1,5 @@
-### ONE live call to confirm the Muse Spark request and response shape (PyCharm HTTP Client).
-### The shape below (path, body, response layout) is an ASSUMPTION: adjust it to the real API
-### documentation, then update backend/src/valsniper/llm/muse_spark.py if it differs.
+### ONE live call to confirm the Muse Spark Chat Completions shape (PyCharm HTTP Client).
+### Shape from https://dev.meta.ai/docs/protocols/chat-completions (read 2026-12-09).
 ### Put MUSE_API_KEY in http/http-client.private.env.json (git-ignored), never in this file.
 POST {{MUSE_BASE_URL}}/chat/completions
 Authorization: Bearer {{MUSE_API_KEY}}
@@ -11,5 +10,17 @@ Content-Type: application/json
   "messages": [
     {"role": "user", "content": "Reply with only this JSON: {\"ok\": true}"}
   ],
-  "response_format": {"type": "json_object"}
+  "reasoning_effort": "low",
+  "max_completion_tokens": 500,
+  "response_format": {
+    "type": "json_schema",
+    "json_schema": {
+      "name": "Ping",
+      "schema": {
+        "type": "object",
+        "properties": {"ok": {"type": "boolean"}},
+        "required": ["ok"]
+      }
+    }
+  }
 }
