@@ -9,9 +9,9 @@ Bonus track: Best AI-Powered Workflow Story. This file is written during the bui
 ## Toolchain
 | Tool | Used for | Evidence |
 |---|---|---|
-| PyCharm Professional | Debugger on spatial math, Database tools on DuckDB, HTTP Client for the API, profiler, run configurations | TO COMPLETE |
-| JetBrains Air | Agent tasks (Claude) with reviewed diffs: ingestion, metrics, UI | TO COMPLETE |
-| Junie | Tests, refactors, review passes | TO COMPLETE |
+| PyCharm Professional | Project IDE and Agents panel that hosts the Claude agent. Debugger, Database tool, HTTP Client, profiler and run configurations: not shown yet | `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`; the rest TO COMPLETE |
+| JetBrains Air | Agent tasks (Claude) with reviewed diffs: data discovery, ingestion, metrics, LLM layer, API and UI, all commits tagged `[JB:Air]` | evidence rows 2 to 9; `docs/evidence/COMMIT_STATS.md` |
+| Junie | Not used so far (CLI not installed on 2026-12-09). Prepared: bounded tasks in `docs/junie/TASKS.md` | none yet |
 
 ## Workflow
 Phase prompts in [docs/build-prompts/](docs/build-prompts/00_HOW_TO_USE.md); project rules in [.junie/guidelines.md](.junie/guidelines.md). Each phase has a gate, and nothing moves on until tests pass.

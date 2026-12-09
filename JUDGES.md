@@ -18,7 +18,7 @@ PENDING until the code freeze. The target is: clone, run the documented demo com
 ## Where to find things
 | Criterion | Look at |
 |---|---|
-| Technological Implementation (JetBrains use, non-trivial build) | [AI_SHOWCASE.md](AI_SHOWCASE.md), [docs/evidence/](docs/evidence/README.md), `.idea/`, `.junie/`, `.air/`, commit tags |
+| Technological Implementation (JetBrains use, non-trivial build) | [AI_SHOWCASE.md](AI_SHOWCASE.md), [docs/evidence/](docs/evidence/README.md), `.idea/`, `.junie/guidelines.md`, commit tags |
 | Design | the workbench UI, [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) |
 | Potential Impact | [docs/METHODOLOGY.md](docs/METHODOLOGY.md), [docs/METRICS.md](docs/METRICS.md) |
 | Quality of the Idea | Operator-only depth, grounded AI with rejected-citation validator |

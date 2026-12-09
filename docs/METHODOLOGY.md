@@ -23,4 +23,4 @@ The Operator Tendency & Sniper Profiler blueprint asks for a tool that profiles 
 Dataset coverage, events that were not available (see DATA_REPORT.md), small samples for some players.
 
 ## How it was built
-Inside PyCharm with JetBrains Air and Junie. See [../AI_SHOWCASE.md](../AI_SHOWCASE.md) and [evidence/](evidence/README.md).
+Inside PyCharm with JetBrains Air (Claude agent). Junie has not been used so far. See [../AI_SHOWCASE.md](../AI_SHOWCASE.md) and [evidence/](evidence/README.md).

@@ -3,7 +3,7 @@
 **AI-powered VALORANT Operator tendency and sniper profiler for pre-match coaching.**
 Cloud9 x JetBrains: Sky's the Limit Hackathon 2026. Category 1 (VAL/GC), Operator Tendency & Sniper Profiler blueprint. Bonus track: Best AI-Powered Workflow Story.
 
-> **Status: build in progress.** This repository starts as a documentation and evidence scaffold. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm, JetBrains Air, Junie), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
+> **Status: build in progress.** This repository starts as a documentation and evidence scaffold. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm and JetBrains Air so far; see "Built with JetBrains"), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
 
 | | |
 |---|---|
@@ -60,16 +60,18 @@ Full GRID data is optional and is not redistributed here. See [data/README.md](d
 
 ## Built with JetBrains
 
-- **PyCharm Professional**: project, debugger for the spatial math, Database tools for the DuckDB tables, HTTP Client for the API, profiler for ingestion.
-- **JetBrains Air**: coding agents (Claude) run as reviewed tasks; diffs are read before they are accepted.
-- **Junie**: tests, refactors and review passes.
+Status as of 2026-12-09, stated exactly:
 
-Configuration folders `.idea/`, `.junie/` and `.air/` are committed as supporting evidence (no secrets). What each tool did, with dated sessions, is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
+- **PyCharm Professional**: the project IDE; its Agents panel hosts the Claude agent (screenshot: `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`). The debugger, Database tool, HTTP Client and profiler have **not been shown yet**; `backend/http/api.http` is ready for the HTTP Client, and screenshots will be added only when those features are really used.
+- **JetBrains Air (Claude agent)**: wrote the code and docs so far; every such commit is tagged `[JB:Air]`, and the human reads the diffs and runs the push (evidence rows 2 to 9 in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md)).
+- **Junie**: **not used so far** (the Junie CLI was not installed on that date). `.junie/guidelines.md` holds the project rules Junie reads, and bounded tasks are prepared in [docs/junie/TASKS.md](docs/junie/TASKS.md). This bullet changes only after a real, logged Junie session.
+
+`.idea/` and `.junie/guidelines.md` are committed as supporting evidence (no secrets); there is no `.air/` folder in this project. What each tool did, with dated sessions, is in [AI_SHOWCASE.md](AI_SHOWCASE.md).
 
 ## Layout
 
 ```
-backend/        Python 3.12 package, FastAPI app, tests (built in PyCharm/Junie/Air)
+backend/        Python 3.12 package, FastAPI app, tests (built with JetBrains Air in PyCharm)
 frontend/       React + Vite + Canvas 2D workbench
 data/           README and a small sample (full GRID data is downloaded separately)
 fixtures/       committed LLM response cache and demo fixtures

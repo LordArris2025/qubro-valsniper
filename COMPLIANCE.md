@@ -4,10 +4,10 @@ Project: Qubro ValSniper. Hackathon: Cloud9 x JetBrains: Sky's the Limit 2026. C
 
 | Rule (Official Rules) | Evidence | Status |
 |---|---|---|
-| Built with at least one JetBrains tool | PyCharm, Air, Junie; [docs/evidence/](docs/evidence/README.md) | PENDING (builds start after scaffold) |
+| Built with at least one JetBrains tool | PyCharm (IDE and Agents panel) and JetBrains Air (Claude agent); Junie not used so far; [docs/evidence/](docs/evidence/README.md) | PARTIAL: 9 logged sessions, 2 screenshots; more PyCharm feature screenshots to come |
 | Public repo on GitHub/GitLab/Bitbucket with all source, assets and run instructions | This repo; run steps in README | PENDING (not yet pushed) |
 | Open-source licence file at root, detectable in About | `LICENSE` (full AGPL-3.0 text) | PENDING (verify GitHub shows it after push) |
-| `.idea`, `.junie`, `.air` committed as evidence (encouraged) | tracked, secrets scanned by `scripts/check_evidence.py` | PENDING |
+| `.idea`, `.junie`, `.air` committed as evidence (encouraged) | `.idea/` and `.junie/guidelines.md` tracked, secrets scanned by `scripts/check_evidence.py`; no `.air/` folder exists | PARTIAL |
 | Text description naming JetBrains tools and what each did | README and AI_SHOWCASE | PENDING |
 | Methodology write-up | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) | PENDING (sections to complete) |
 | Working project accessible to judges, free, no restriction until judging ends (3 Feb 2027) | Runs from repo on fixtures, no key | PLANNED |
