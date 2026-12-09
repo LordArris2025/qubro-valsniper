@@ -62,7 +62,7 @@ Full GRID data is optional and is not redistributed here. See [data/README.md](d
 
 Status as of 2026-12-09, stated exactly:
 
-- **PyCharm Professional**: the project IDE; its Agents panel hosts the Claude agent (screenshot: `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`). The debugger, Database tool, HTTP Client and profiler have **not been shown yet**; `backend/http/api.http` is ready for the HTTP Client, and screenshots will be added only when those features are really used.
+- **PyCharm Professional**: the project IDE; its Agents panel hosts the Claude agent (screenshots: `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`, `pycharm-agent-sessions-panel-2026-12-09.png`, `pycharm-project-tree-and-agent-chat-2026-12-09.png`). The debugger, Database tool, HTTP Client and profiler have **not been shown yet**; `backend/http/api.http` is ready for the HTTP Client, and screenshots will be added only when those features are really used.
 - **JetBrains Air (Claude agent)**: wrote the code and docs so far; every such commit is tagged `[JB:Air]`, and the human reads the diffs and runs the push (evidence rows 2 to 9 in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md)).
 - **Junie**: **not used so far** (the Junie CLI was not installed on that date). `.junie/guidelines.md` holds the project rules Junie reads, and bounded tasks are prepared in [docs/junie/TASKS.md](docs/junie/TASKS.md). This bullet changes only after a real, logged Junie session.
 

@@ -10,7 +10,7 @@ Bonus track: Best AI-Powered Workflow Story. This file is written during the bui
 | Tool | Used for | Evidence |
 |---|---|---|
 | PyCharm Professional | Project IDE and Agents panel that hosts the Claude agent. Debugger, Database tool, HTTP Client, profiler and run configurations: not shown yet | `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`; the rest TO COMPLETE |
-| JetBrains Air | Agent tasks (Claude) with reviewed diffs: data discovery, ingestion, metrics, LLM layer, API and UI, all commits tagged `[JB:Air]` | evidence rows 2 to 9; `docs/evidence/COMMIT_STATS.md` |
+| JetBrains Air | Agent tasks (Claude) with reviewed diffs: data discovery, ingestion, metrics, LLM layer, API and UI, all commits tagged `[JB:Air]` | evidence rows 2 to 10; `docs/evidence/COMMIT_STATS.md`; `docs/evidence/screenshots/pycharm-agent-sessions-panel-2026-12-09.png` |
 | Junie | Not used so far (CLI not installed on 2026-12-09). Prepared: bounded tasks in `docs/junie/TASKS.md` | none yet |
 
 ## Workflow
