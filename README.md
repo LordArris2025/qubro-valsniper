@@ -34,8 +34,8 @@ Status words: VERIFIED = checked in code or by a run recorded in the evidence lo
 
 | Area | Status |
 |---|---|
-| GRID dataset structure confirmed (positions, shots, flash/smoke events) | PENDING (Phase 0, [docs/DATA_VALIDATION.md](docs/DATA_VALIDATION.md)) |
-| Ingestion (`.jsonl.zst` to DuckDB) | PLANNED |
+| GRID dataset structure confirmed (positions, shots, flash/smoke events) | VERIFIED on a 20-series sample: positions yes (event snapshots, x/y only), shot events no, blind events no, flash/smoke cast data only ([docs/DATA_REPORT.md](docs/DATA_REPORT.md), [docs/DATA_VALIDATION.md](docs/DATA_VALIDATION.md)) |
+| Ingestion (`.jsonl.zst` to DuckDB) | VERIFIED: 857 of 857 series loaded locally, 0 bad lines, 22 tests green. Known limits: retraction (`!`) events are skipped (15,712), stub games excluded via `meta/games.csv`, Operator ownership origin is inferred |
 | Spatial transform and five metrics | PLANNED |
 | LLM layer with cache and offline fixtures | PLANNED |
 | FastAPI backend and React/Canvas workbench | PLANNED |

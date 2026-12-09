@@ -26,6 +26,7 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--limit", type=int, default=None, help="only the first N series (sorted)")
     ap.add_argument("--every", type=int, default=1, help="take every K-th series (spread sample)")
     ap.add_argument("--series", nargs="*", default=None, help="only these series ids")
+    ap.add_argument("--resume", action="store_true", help="skip series already in the database")
     ap.add_argument("--no-meta", action="store_true", help="skip meta/games.csv validity")
     ap.add_argument("-q", "--quiet", action="store_true")
     args = ap.parse_args(argv)
@@ -48,6 +49,10 @@ def main(argv: list[str] | None = None) -> int:
 
     args.db.parent.mkdir(parents=True, exist_ok=True)
     con = connect(args.db)
+    if args.resume:
+        done = {r[0] for r in con.execute("SELECT series_id FROM series").fetchall()}
+        files = [f for f in files if f.name.split("_")[1] not in done]
+        log.info("resume: %d series already loaded, %d to go", len(done), len(files))
     t0 = time.time()
     failed: list[str] = []
     for i, f in enumerate(files, start=1):

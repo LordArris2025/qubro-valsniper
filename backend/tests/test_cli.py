@@ -22,3 +22,13 @@ def test_cli_without_data_exits_2_and_creates_nothing(tmp_path: Path) -> None:
     db = tmp_path / "v.duckdb"
     assert main(["--data", str(tmp_path / "missing"), "--db", str(db), "-q"]) == 2
     assert not db.exists()
+
+
+def test_cli_resume_skips_loaded_series(tmp_path: Path, capsys) -> None:  # type: ignore[no-untyped-def]
+    data, db = tmp_path / "grid", tmp_path / "v.duckdb"
+    write_series(data)
+    assert main(["--data", str(data), "--db", str(db), "-q"]) == 0
+    capsys.readouterr()
+    assert main(["--data", str(data), "--db", str(db), "-q", "--resume"]) == 0
+    assert "Ingested 0/0 series" in capsys.readouterr().out
+    assert duckdb.connect(str(db)).execute("SELECT count(*) FROM kills").fetchone() == (3,)
