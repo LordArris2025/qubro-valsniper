@@ -17,9 +17,9 @@ Per player/map/side feature dossier  (numbers + evidence round IDs)
    |     TemplateProvider   -> deterministic text from metrics (no network)
    v
 Schema-validated coaching JSON (rejects citations not in the input)
-   |  Phase 4: FastAPI
+   |  Phase 4: FastAPI   [Built: backend/src/valsniper/api, offline fixtures in fixtures/llm_cache/demo.sqlite]
    v
-React + Canvas 2D workbench: heatmap, sightlines, round drill-down, briefing card
+React + Canvas 2D workbench   [Built: frontend/]: heatmap, sightlines, round drill-down, briefing card
 ```
 
 ## Key design decisions

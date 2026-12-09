@@ -37,19 +37,24 @@ Status words: VERIFIED = checked in code or by a run recorded in the evidence lo
 | GRID dataset structure confirmed (positions, shots, flash/smoke events) | VERIFIED on a 20-series sample: positions yes (event snapshots, x/y only), shot events no, blind events no, flash/smoke cast data only ([docs/DATA_REPORT.md](docs/DATA_REPORT.md), [docs/DATA_VALIDATION.md](docs/DATA_VALIDATION.md)) |
 | Ingestion (`.jsonl.zst` to DuckDB) | VERIFIED: 857 of 857 series loaded locally, 0 bad lines, 22 tests green. Known limits: retraction (`!`) events are skipped (15,712), stub games excluded via `meta/games.csv`, Operator ownership origin is inferred |
 | Spatial transform and five metrics | VERIFIED: unit-square transform, 12 x 12 grid bins and OPR, OPI, Anchor Concentration, UDV, Re-Peek, each with hand-computed tests (42 tests green); run on real data for 3 players on 2 maps each; 3 rounds checked by hand against the raw feed. Caveats: Anchor Concentration is only a few points above the map baseline on real data ([docs/SPATIAL.md](docs/SPATIAL.md)), UDV is a cast-based estimate, OPR eligibility is an estimate |
-| LLM layer with cache and offline fixtures | PARTIAL. VERIFIED: payload schema, grounding validator (including number-to-metric context), SQLite cache, provider chain, deterministic template (76 tests; 12 real dossiers built with no key and no network). VERIFIED live: 5 real Muse Spark calls on 2 cached dossiers (12 to 31 s each, answers passed the validator after 3 prompt iterations; one call was cut off by the token cap and one mislabelled a metric, both fixed). PLANNED: committed demo fixtures (licence decision pending) |
-| FastAPI backend and React/Canvas workbench | PLANNED |
-| Runs for a judge with no API key | PLANNED (design requirement) |
+| LLM layer with cache and offline fixtures | VERIFIED: payload schema, grounding validator (including number-to-metric context), SQLite cache, provider chain, deterministic template; 5 real Muse Spark calls passed the validator after 3 prompt iterations (one call was cut off by the token cap and one mislabelled a metric, both fixed). The committed demo fixture holds aggregates and round ids only, with player names removed; its briefs are template text unless regenerated with a key (`make fixtures`) |
+| FastAPI backend and React/Canvas workbench | VERIFIED: 86 backend tests, UI unit tests and a Playwright smoke test (player, map and side, five metric cards with n and confidence, brief with its source, round selection, export link) pass on a fresh clone; screenshot in `docs/evidence/screenshots/`. Not yet reviewed by a coach; no hosted demo |
+| Runs for a judge with no API key | VERIFIED on a fresh clone in an empty folder (2026-12-09): `make setup`, `make test` and `make demo` work with no GRID data, no network and no key. Needs Python 3.12+ and Node 20+ |
 
-## Run it (final steps are written at the code freeze)
+## Run it
 
-Target: a judge clones the repo, runs two commands and sees the full demo using committed fixtures, with no API key and no GRID download. The commands are filled in here when Phase 5 passes its smoke test.
+Needs Python 3.12+ and Node 20+ (Node only builds the UI). No API key, no GRID data and no network are needed for the demo.
 
 ```
-# placeholder, replaced at freeze
-git clone <this repo>
-# make demo
+git clone https://github.com/LordArris2025/qubro-valsniper.git
+cd qubro-valsniper
+make setup     # venv, Python and UI dependencies
+make demo      # builds the UI and serves it with the API on http://127.0.0.1:8000
 ```
+
+The demo reads `fixtures/llm_cache/demo.sqlite`: aggregate profiles of three players (ids only), map outlines drawn from fight density, and the briefs. The badge in the top bar says OFFLINE DEMO.
+
+Other targets: `make test` (pytest, ruff, UI unit tests, build and the Playwright smoke test), `make live` (needs the local database), `make ingest` (builds `data/valsniper.duckdb` from `data/grid`, about 30 minutes), `make fixtures` (rebuilds the demo file; with `MUSE_API_KEY` set the briefs are written by the live model). Copy `.env.example` to `.env` to use a key; without one the app uses the cache and the template. Requests to try in PyCharm: `backend/http/api.http`.
 
 Full GRID data is optional and is not redistributed here. See [data/README.md](data/README.md).
 
