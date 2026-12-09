@@ -27,14 +27,16 @@ Common terms
 `AC = (kills_or_shots_in_top3_clusters) / (total_kills_or_shots)` per map and side.
 - Positions: the player's position at each Operator shot if shot positions exist; otherwise at each Operator kill and death. State which one was used in the UI.
 - Clustering: DBSCAN on normalised minimap coordinates, `eps` and `min_samples` set from the Phase 2 experiments; fallback is a fixed grid of bins (for example 32 x 32).
-- High AC means a static anchor; low AC means mobile.
+- **Implemented (Phase 2, docs/SPATIAL.md):** fixed 12 x 12 grid bins (the DBSCAN fallback), positions = the killer at each Operator kill and the victim at each death while holding an Operator at the end of the buy phase, points more than 10% outside the declared map bounds dropped, map `summit` unsupported.
+- **Always reported with the map baseline** (the same top-3 share for random Operator positions of the same map, same side, same n). On real data a player is only about 4 percentage points above that baseline on average and the ranking between players is weak (SPATIAL.md section 4), so "high AC" must not be read as "this player is unusually static". Show `AC`, `map_baseline`, `excess` and `n` together.
+- High AC relative to the baseline means a static anchor; low means mobile.
 
 ## 4. Utility Disruption Vulnerability (UDV)
 `UDV_type = op_deaths_after_enemy_<type>_cast / total_op_deaths`, for type in {flash, smoke}; also report overall.
 - **Phase 0 decision (2026-12-09, human approved "ikut cadangan"):** GRID has no blind event and no detonation or landing position, only the caster's position, aim and velocity at each cast (`val-ability-supplements`). The radius logic is not possible. UDV is therefore an **ESTIMATE based on casts**, and the UI must label it so.
 - **op_death:** the player dies while holding an Operator (Operator held at the end of the buy phase and not dropped, or Operator damage dealt earlier in the round).
 - **Counted as disrupted:** an enemy cast of an ability of the given type occurs within **3.0 s before the death**, and the angle between the caster's `view` (interpolated at the cast) and the direction from the caster to the victim is **<= 30 degrees** (angle to be tuned in Phase 2 and recorded here).
-- Positions come from the supplement `interpolated` frame; skip casts whose `quality` is not `ok` or `missing_after` with a near frame, and flag series at 1 Hz (VCT Americas 2025) as lower precision.
+- Positions come from the supplement `interpolated` frame. Implemented rule (Phase 2): only casts with `quality = ok` are used (`missing_after` and `gap_exceeded` are skipped); angle is measured in the horizontal plane because main-feed victim positions have no z; the victim position is the kill event's victim position. Series at 1 Hz (VCT Americas 2025) have coarser positions and are not yet down-weighted.
 - **Ability classification (PROPOSED, from VALORANT knowledge, NOT verified against the data; human must review before Phase 2 uses it):**
   - flash: `flashpoint`, `flash-drive`, `blindside`, `dizzy`, `curveball`; borderline: `guiding-light`, `paranoia`.
   - smoke: `sky-smoke`, `dark-cover`, `nebula-dissipate`, `poison-cloud`, `toxic-screen`, `cloudburst`; borderline (block vision): `cyber-cage`, `high-tide`, `cascade`.
@@ -46,6 +48,7 @@ Common terms
 - **Duel:** an engagement with an enemy: damage dealt to, or taken from, an enemy.
 - A "second duel" is a new engagement after the first shot, within 4.0 s, starting from the same player.
 - **Phase 0 result (2026-12-09): no shot events exist in the GRID feed, so the damage-or-kill redefinition below APPLIES. Shot-based wording is retired.** Real fields: `player-damaged-player` (envelope `occurredAt`, `actor.stateDelta.game.damageDealtSources[].source.name`) and `player-killed-player`.
+- **Implemented (Phase 2):** a duel starts at the player's first Operator damage event of the round; it is a re-peek if the player deals damage to, or takes damage from, an enemy at a strictly later millisecond and within 4.0 s (inclusive). One duel per player per round; n = number of such duels.
 - Needs: shot (weapon fire) events with timestamps. If the data has only damage/kill events, redefine as: probability of a second damage-or-kill event within 4.0 s of the first one in the round. Document the change here.
 
 ## Rules for every metric
