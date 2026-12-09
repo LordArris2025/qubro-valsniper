@@ -36,7 +36,7 @@ Status words: VERIFIED = checked in code or by a run recorded in the evidence lo
 |---|---|
 | GRID dataset structure confirmed (positions, shots, flash/smoke events) | VERIFIED on a 20-series sample: positions yes (event snapshots, x/y only), shot events no, blind events no, flash/smoke cast data only ([docs/DATA_REPORT.md](docs/DATA_REPORT.md), [docs/DATA_VALIDATION.md](docs/DATA_VALIDATION.md)) |
 | Ingestion (`.jsonl.zst` to DuckDB) | VERIFIED: 857 of 857 series loaded locally, 0 bad lines, 22 tests green. Known limits: retraction (`!`) events are skipped (15,712), stub games excluded via `meta/games.csv`, Operator ownership origin is inferred |
-| Spatial transform and five metrics | PLANNED |
+| Spatial transform and five metrics | VERIFIED: unit-square transform, 12 x 12 grid bins and OPR, OPI, Anchor Concentration, UDV, Re-Peek, each with hand-computed tests (42 tests green); run on real data for 3 players on 2 maps each; 3 rounds checked by hand against the raw feed. Caveats: Anchor Concentration is only a few points above the map baseline on real data ([docs/SPATIAL.md](docs/SPATIAL.md)), UDV is a cast-based estimate, OPR eligibility is an estimate |
 | LLM layer with cache and offline fixtures | PLANNED |
 | FastAPI backend and React/Canvas workbench | PLANNED |
 | Runs for a judge with no API key | PLANNED (design requirement) |
