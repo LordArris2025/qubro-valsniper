@@ -57,3 +57,6 @@ _reference/
 # Playwright output
 frontend/test-results/
 frontend/playwright-report/
+
+# generated intermediate of the system documentation (the PDF and content.html are committed)
+docs/system/SYSTEM_DOCUMENTATION.html

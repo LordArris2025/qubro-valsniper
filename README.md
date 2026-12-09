@@ -59,6 +59,11 @@ Other targets: `make test` (pytest, ruff, UI unit tests, build and the Playwrigh
 
 Full GRID data is optional and is not redistributed here. See [data/README.md](data/README.md).
 
+## Documentation
+
+- [System documentation (PDF, English)](docs/system/Qubro_ValSniper_System_Documentation.pdf): architecture, system flow, data model, ingestion, spatial model, metrics, AI layer, API, frontend, build and test, security, limits. Rebuild it with `python scripts/build_system_doc.py` (needs Node and the frontend dependencies for the PDF step).
+- [Methodology](docs/METHODOLOGY.md), [metric definitions](docs/METRICS.md), [independent audit](docs/AUDIT.md), [evidence log](docs/evidence/EVIDENCE_LOG.md).
+
 ## Built with JetBrains
 
 Status as of 2026-12-09, stated exactly:

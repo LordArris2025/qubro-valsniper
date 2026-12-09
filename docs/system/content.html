@@ -1,0 +1,429 @@
+<section>
+<h2 id="s1">1. Purpose and scope</h2>
+<p>Qubro ValSniper is a pre-match scouting tool for one narrow question: <em>how does an opposing VALORANT Operator (sniper rifle) player behave?</em> It turns the official GRID match feed of 857 VALORANT series into a per-player, per-map, per-side dossier: five measured metrics with sample size and confidence, a minimap of where the player holds, the rounds behind every claim, and a short counter-play brief that may cite only rounds it was given. It was built for the Cloud9 x JetBrains &ldquo;Sky&rsquo;s the Limit&rdquo; Hackathon 2026, Category 1 (Operator Tendency &amp; Sniper Profiler).</p>
+<h3 id="s1-1">1.1 Design principles</h3>
+<ul>
+<li><b>Measure first, explain second.</b> Every number shown comes from Python and SQL. A language model only writes prose from supplied aggregates, and a validator checks what it wrote.</li>
+<li><b>Never invent data.</b> Only fields present in the real files are parsed. Where the data lacks something (shot events, blind events, landing positions) the metric is redefined and labelled an estimate.</li>
+<li><b>Offline by design.</b> A judge can run the full demo from a fresh clone with no API key, no GRID download and no network, using committed aggregate fixtures, a response cache and a deterministic template fallback.</li>
+<li><b>Honest uncertainty.</b> Every metric carries <code>n</code> and a High / Medium / Low confidence label (n &ge; 15, 8 to 14, below 8). Estimated metrics are tagged in the interface.</li>
+<li><b>Evidence over assertion.</b> Each claim links to evidence rounds identified as <code>(series_id, game_number, round_number)</code>.</li>
+</ul>
+<h3 id="s1-2">1.2 Constraints that shape the design</h3>
+<table>
+<tr><th>Constraint</th><th>Source</th><th>Consequence</th></tr>
+<tr><td>GRID data is licensed for the hackathon only; no redistribution</td><td>Data licence in the official starter repository</td><td>No raw data in git; the database stays local; the committed demo file holds aggregates only, with player names removed.</td></tr>
+<tr><td>No Riot Games artwork, logos, map images or audio</td><td>Hackathon IP rules and project rules</td><td>The map outline is drawn from the density of fights; all graphics are original SVG or Canvas.</td></tr>
+<tr><td>Must run for a judge without a key or the full data</td><td>Project requirement</td><td>Two runtime modes and a provider chain ending in a deterministic template.</td></tr>
+<tr><td>Built with at least one JetBrains tool</td><td>Official Rules</td><td>PyCharm and JetBrains Air; every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code>.</td></tr>
+</table>
+</section>
+
+<section>
+<h2 id="s2">2. System overview</h2>
+<h3 id="s2-1">2.1 Capabilities</h3>
+<table>
+<tr><th>Capability</th><th>Where implemented</th><th>Verified by</th></tr>
+<tr><td>Stream and validate <code>.jsonl.zst</code> series files</td><td><code>ingest/parser.py</code>, <code>schema.py</code></td><td>7 parser tests; all 857 series, 0 bad lines</td></tr>
+<tr><td>Turn the event stream into round-level tables</td><td><code>ingest/extract.py</code>, <code>loader.py</code></td><td>12 extraction and loader tests; row counts agree with an independent survey of the raw feed</td></tr>
+<tr><td>Five metrics</td><td><code>metrics/*.py</code></td><td>12 metric tests with hand-computed values; independent recomputation by a second agent</td></tr>
+<tr><td>Spatial transform and grid bins</td><td><code>spatial/*.py</code></td><td>8 tests; experiment in <code>docs/SPATIAL.md</code></td></tr>
+<tr><td>Grounded brief (cache, live model, template)</td><td><code>llm/*.py</code></td><td>39 tests; live calls against the real model during development</td></tr>
+<tr><td>HTTP API</td><td><code>api/*.py</code></td><td>10 API and factory tests</td></tr>
+<tr><td>Workbench UI</td><td><code>frontend/src</code></td><td>2 unit tests, 5 browser tests</td></tr>
+<tr><td>One-command demo</td><td><code>demo.sh</code>, <code>Makefile</code></td><td>Fresh-clone runs by the author and by the independent auditor</td></tr>
+</table>
+<h3 id="s2-2">2.2 Technology stack</h3>
+<table>
+<tr><th>Layer</th><th>Technology (version at time of writing)</th></tr>
+<tr><td>Language and runtime</td><td>Python 3.12+ (tested on 3.14.7), Node 20+ (tested on 24.22), TypeScript 7</td></tr>
+<tr><td>Ingestion</td><td>zstandard 0.26, orjson 3.13, Pydantic 2.14</td></tr>
+<tr><td>Storage</td><td>DuckDB 2.0 (analytical database), SQLite (cache and fixtures)</td></tr>
+<tr><td>API</td><td>FastAPI 0.166, Uvicorn 0.56, httpx 0.29</td></tr>
+<tr><td>Frontend</td><td>React 19.3, Vite 8, Canvas 2D (no UI component library)</td></tr>
+<tr><td>AI</td><td>Muse Spark 1.3 through its Chat Completions API with JSON-schema output</td></tr>
+<tr><td>Quality</td><td>pytest 9, Ruff 0.17, Vitest 5, Playwright 1.65</td></tr>
+</table>
+<h3 id="s2-3">2.3 Repository layout</h3>
+<pre>backend/src/valsniper/
+  ingest/    parser.py schema.py extract.py loader.py cli.py      GRID files -> DuckDB
+  spatial/   transform.py clustering.py                           coordinates and grid bins
+  metrics/   common.py opr.py opi.py anchor.py udv.py repeek.py   five metrics
+  llm/       schema.py dossier.py prompts.py provider.py cache.py
+             muse_spark.py template.py validate.py                grounded briefs
+  api/       app.py main.py models.py sources.py                  FastAPI service
+  synthetic.py                                                    GRID-shaped test data
+backend/tests/        91 tests          backend/http/   PyCharm HTTP Client requests
+frontend/src/         React app         frontend/tests/ unit + browser tests
+fixtures/llm_cache/   demo.sqlite       committed aggregate demo data
+scripts/              inspect_grid.py, build_fixture_cache.py, ...   tooling
+docs/                 methodology, metrics, audit, evidence, this document</pre>
+</section>
+
+<section>
+<h2 id="s3">3. Architecture</h2>
+<p>The system is a pipeline with one database in the middle. Raw files are read once and turned into tables; everything after that reads tables. The browser never sees raw events.</p>
+<!--FIG:arch-->
+<h3 id="s3-1">3.1 Components and responsibilities</h3>
+<table>
+<tr><th>Component</th><th>Responsibility</th><th>Key design decision</th></tr>
+<tr><td>Ingestion</td><td>Read a series file and its supplement, track game / round / session state, write rows.</td><td>Streaming and one transaction per series, so a failure leaves earlier series intact and a re-run replaces a series cleanly.</td></tr>
+<tr><td>DuckDB</td><td>Round-level facts and derived Operator rounds.</td><td>An embedded analytical database: the 298,700 kills and 1.1 million damage events are queried with plain SQL and no server.</td></tr>
+<tr><td>Spatial</td><td>Map world coordinates to a 0..1 square and bin them.</td><td>Declared per-map bounds from the feed; off-map sentinels are dropped; fixed grid bins instead of DBSCAN.</td></tr>
+<tr><td>Metrics</td><td>Compute OPR, OPI, Anchor Concentration, UDV and Re-Peek.</td><td>Pure functions of (connection, player, map, side) returning value, n, confidence and evidence.</td></tr>
+<tr><td>Dossier builder</td><td>Package the metrics for the model: aggregates, hotspot cells, timing window, evidence ids.</td><td>The model receives no raw events; a content hash keys the cache.</td></tr>
+<tr><td>AI layer</td><td>Cache, optional live model, deterministic template, grounding validator.</td><td>A brief is only returned after passing the validator; the template is the guaranteed floor.</td></tr>
+<tr><td>API</td><td>Expose selectors, profiles, dossiers, round cards, outlines and a printable briefing.</td><td>One <code>Source</code> interface with a live and a fixture implementation.</td></tr>
+<tr><td>UI</td><td>Selection, minimap, metric cards, round timeline, brief card, export.</td><td>Canvas minimap with an outline drawn from data; confidence shown as text plus a glyph.</td></tr>
+</table>
+<h3 id="s3-2">3.2 Runtime modes</h3>
+<p>The same API and UI run in two modes. The factory <code>valsniper.api.main:build_app</code> picks the mode: live when <code>data/valsniper.duckdb</code> exists (unless <code>VALSNIPER_MODE=fixtures</code>), otherwise the committed fixture file; if neither exists it stops with a clear error instead of showing an empty app.</p>
+<!--FIG:modes-->
+<h3 id="s3-3">3.3 Why these choices</h3>
+<ul>
+<li><b>Grid bins over DBSCAN.</b> The experiment (<code>docs/SPATIAL.md</code>) showed the player-level anchor signal is weak whatever the clustering; bins add no dependency and are easy to explain. A 12 &times; 12 grid had the best stability once the sample-size artefact was removed.</li>
+<li><b>Cast-based estimate for utility.</b> GRID records where a caster stood and aimed, not where a flash or smoke landed. Estimating landing points with a per-ability throw model would look precise without support in the data, so the metric uses the casts and is labelled an estimate.</li>
+<li><b>Template as a first-class provider.</b> The deterministic template is not an error path: it is what a judge sees without a key, and it passes the same validator as model output.</li>
+<li><b>Aggregates only in the committed fixture.</b> The data licence forbids redistributing the data or datasets that allow reconstructing it; the fixture keeps ids, metric aggregates, round references and 32 &times; 32 cells.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="s4">4. System flow</h2>
+<h3 id="s4-1">4.1 Request flow: one dossier</h3>
+<p>Selecting a player, map or side in the browser triggers one <code>GET /api/dossier</code> (plus a cached <code>GET /api/footprint</code> for the map outline). The server resolves the profile from its source, then asks the <code>BriefService</code> for a validated brief.</p>
+<!--FIG:sequence-->
+<ol>
+<li>The browser sends player, map and side (<code>both</code>, <code>attacker</code> or <code>defender</code>).</li>
+<li>The source builds the <code>Profile</code>: five metrics through <code>build_dossier</code>, a 32 &times; 32 heat map, and one <em>round card</em> per Operator round (coarse cells, duel result, round result). In fixture mode this is a lookup.</li>
+<li>The <code>BriefService</code> looks the payload up in the cache by <code>(player, map, side, dataset_hash, prompt_version)</code> and re-validates any hit.</li>
+<li>On a miss it calls the live model if a key exists (at most two attempts, each validated), stores a valid result, or falls back to the template.</li>
+<li>The response carries the brief, its <code>source</code> (<code>cache</code>, <code>live</code>, <code>template</code>), its <code>origin</code> (how a cached brief was first made) and any warnings.</li>
+</ol>
+<h3 id="s4-2">4.2 Ingestion flow</h3>
+<!--FIG:ingest-->
+<p>Command: <code>python -m valsniper.ingest --data data/grid --db data/valsniper.duckdb [--limit N] [--every K] [--series IDS] [--resume] [--no-meta]</code>. Exit code 0 on success, 1 if any series failed, 2 if no series files exist (it never fabricates data). Observed cost: about 2 seconds per series; the full 857-series load took roughly 27 minutes in total.</p>
+<h3 id="s4-3">4.3 Fixture build flow</h3>
+<p><code>scripts/build_fixture_cache.py</code> reads the live database, takes the three players with the most Operator rounds and their two busiest maps, builds the profile for each side (<code>attacker</code>, <code>defender</code>, <code>both</code>), strips the player name, asks the <code>BriefService</code> for a brief (the live model if a key is set, otherwise the template), and writes profiles, map footprints and briefs into <code>fixtures/llm_cache/demo.sqlite</code>. The committed result has 18 profiles, 4 outlines and 18 briefs (800 KB).</p>
+<h3 id="s4-4">4.4 Start-up flow of the demo</h3>
+<p><code>./demo.sh</code> checks Python 3.12+, creates <code>.venv</code> and installs the package if needed, builds the UI if it is missing or older than its sources (Node needed once), finds a free port starting at 8000, starts Uvicorn with <code>VALSNIPER_MODE=fixtures</code> and <code>MUSE_API_KEY</code> removed from the environment, waits until <code>/api/status</code> answers (up to 30 seconds), then opens Chrome if installed, otherwise the default browser (<code>BROWSER</code> overrides). On exit or termination it stops the server.</p>
+</section>
+
+<section>
+<h2 id="s5">5. Data</h2>
+<h3 id="s5-1">5.1 The GRID feed as found</h3>
+<p>The schema was discovered from a 20-series sample before any metric was written (<code>docs/DATA_REPORT.md</code>) and then confirmed on all 857 series. Each line of a series file is an <em>envelope</em>:</p>
+<pre>{ "id", "correlationId", "occurredAt" (ISO-8601, ms), "seriesId", "sequenceNumber",
+  "events": [ { "id", "type", "action", "includesFullState",
+                "actor":  { "type","id","state","stateDelta" },
+                "target": { "type","id","state","stateDelta" },
+                "seriesState", "seriesStateDelta" } ] }</pre>
+<p>Time exists only on the envelope. Events are named <code>&lt;actor&gt;-&lt;action&gt;-&lt;target&gt;</code>; the 11 types the pipeline reads are listed below. Types that contain <code>!</code> (for example <code>game-!set-gameClock</code>) are retractions and are skipped and counted.</p>
+<table>
+<tr><th>Event type</th><th>Used for</th><th>Where the fact lives</th></tr>
+<tr><td><code>grid-started-feed</code></td><td>Start of a feed session (3 files hold two)</td><td>event type</td></tr>
+<tr><td><code>tournament-started-series</code></td><td>Tournament name, series format</td><td><code>actor.state.name</code>, <code>target.state.format</code></td></tr>
+<tr><td><code>game-started-round</code></td><td>Game id and number, map name and bounds, players, characters, side</td><td><code>actor.state</code> (<code>map.bounds</code>, <code>teams[].players[]</code>)</td></tr>
+<tr><td><code>round-started-freezetime</code></td><td>Round number, buy-phase start</td><td><code>actor.id</code> = <code>round-N</code></td></tr>
+<tr><td><code>round-ended-freezetime</code></td><td>Live-phase start; money, loadout and <b>inventory of all 10 players</b> at the end of the buy phase</td><td><code>seriesState.games[].teams[].players[]</code> (the current game is picked by id)</td></tr>
+<tr><td><code>game-ended-round</code></td><td>Round end; inventory at the end of the round</td><td>same path as above</td></tr>
+<tr><td><code>team-won-round</code></td><td>Round winner</td><td><code>actor.id</code> (team id)</td></tr>
+<tr><td><code>player-completed-plantBomb</code></td><td>Spike planted</td><td>event type and envelope time</td></tr>
+<tr><td><code>player-killed-player</code></td><td>Kill, weapon, both positions</td><td>weapon = single key of <code>actor.stateDelta.round.weaponKills</code>; positions in <code>*.state.game.position</code></td></tr>
+<tr><td><code>player-damaged-player</code></td><td>Damage, weapon, both positions</td><td><code>actor.stateDelta.game.damageDealtSources[].source.name</code></td></tr>
+<tr><td><code>player-used-ability</code></td><td>Ability use (2D caster position)</td><td><code>target.id</code> = ability id</td></tr>
+</table>
+<p>The <b>ability supplement</b> (<code>val-ability-supplements/&lt;id&gt;.jsonl.zst</code>) has one row per cast with caster position (x, y, z), aim and velocity interpolated to the cast moment from 5 Hz movement samples (1 Hz in VCT Americas 2025), plus a <code>quality</code> flag. <code>meta/games.csv</code> lists every game with <code>session</code> and <code>session_valid</code>.</p>
+<h3 id="s5-2">5.2 What the data does not contain</h3>
+<table>
+<tr><th>Missing</th><th>Effect</th><th>Handling</th></tr>
+<tr><td>Weapon-fire (shot) events</td><td>Re-Peek and Anchor cannot use shots</td><td>Re-Peek uses damage events; Anchor uses kill and death positions.</td></tr>
+<tr><td>Blind / flashed status</td><td>No direct flash effect</td><td>UDV counts aimed enemy casts before a death.</td></tr>
+<tr><td>Where flashes and smokes land</td><td>No radius logic possible</td><td>Horizontal aim within 30&deg; of the victim, labelled an estimate.</td></tr>
+<tr><td>Purchase events; credits after buying only</td><td>&ldquo;credits &ge; 4,700&rdquo; is not usable</td><td>Operator holding is read from the end-of-buy inventory; eligibility is <code>money + loadoutValue &ge; 4,700</code> or holding one (an estimate).</td></tr>
+<tr><td>Weapon pick-up events</td><td>Mid-round pick-ups invisible</td><td>Origin is inferred; round-end inventory and Operator damage or kills catch most cases.</td></tr>
+<tr><td>z in main-feed positions</td><td>2D only</td><td>The supplement supplies z at casts.</td></tr>
+</table>
+<h3 id="s5-3">5.3 Data quirks found by the full run</h3>
+<ul>
+<li><b>Stub games:</b> 87 game ids in the feed are absent from <code>meta/games.csv</code> (1 to 2 rounds, no kills, same game number as the real game). They are marked <code>valid = false</code>, which makes <code>(series_id, game_number, round_number)</code> unique among valid games.</li>
+<li><b>Invalid sessions:</b> 98 further games are flagged <code>session_valid = false</code>; 185 of 2,168 games are not valid, 1,983 are.</li>
+<li><b>Retractions:</b> 15,712 retraction events in 102 series are skipped, so a retracted event can remain in the tables.</li>
+<li><b>Repeated victims:</b> 497 cases (0.17% of kills) of a victim killed twice in a round; 230 have a Sage on the victim&rsquo;s team. The first-kill logic is unaffected.</li>
+<li><b>Off-map positions:</b> about 0.2% of positions sit near x = &plusmn;50,000 and are dropped; the map <code>summit</code> has declared bounds that do not contain its positions and is unsupported.</li>
+<li><b>Same-timestamp events:</b> a kill and its damage event share a timestamp; ordering follows file order.</li>
+</ul>
+<h3 id="s5-4">5.4 Data model</h3>
+<!--FIG:model-->
+<table>
+<tr><th>Table</th><th>Rows (full load)</th><th>Notes</th></tr>
+<tr><td>series / games / players</td><td>857 / 2,168 / 21,750</td><td><code>games.valid</code> comes from <code>meta/games.csv</code>; unmatched games are false.</td></tr>
+<tr><td>rounds</td><td>42,859</td><td><code>freeze_start_ms</code>, <code>live_start_ms</code>, <code>end_ms</code> in epoch milliseconds.</td></tr>
+<tr><td>round_players</td><td>429,251</td><td>Ten rows per round; buy-end and round-end Operator flags, money, loadout, side.</td></tr>
+<tr><td>kills / damage</td><td>298,700 / 1,145,430</td><td><code>t_live_s</code> = seconds after the end of the buy phase; <code>weapon</code> is null unless exactly one is named.</td></tr>
+<tr><td>ability_events / casts</td><td>1,409,503 / 1,516,833</td><td>Casts are assigned to a round by time when the cast falls inside a round span.</td></tr>
+<tr><td>operator_rounds</td><td>14,977 (631 players)</td><td>Derived by SQL; see 5.5.</td></tr>
+<tr><td>ingest_log</td><td>857</td><td>Lines, envelopes, events, bad lines, read errors, retractions, skipped counters per series.</td></tr>
+</table>
+<p>The full database is about 222 MB and stays on the local machine.</p>
+<h3 id="s5-5">5.5 Operator ownership</h3>
+<p>Because weapon pick-ups are not events, ownership is built from evidence. <code>operator_rounds</code> has a row for a player in a round when any of these holds: the inventory at the end of the buy phase contains an Operator; the player dealt Operator damage or got an Operator kill; the inventory at the end of the round contains an Operator. The <code>origin</code> column is <code>carried_over</code> (held at the end of the previous round and at buy end of this one, consecutive round numbers), <code>acquired_in_buy_phase</code> (held at buy end otherwise) or <code>acquired_in_live_phase</code> (seen only through damage, a kill or the round-end inventory). The origin is an inference and is documented as such.</p>
+</section>
+
+<section>
+<h2 id="s6">6. Ingestion in detail</h2>
+<h3 id="s6-1">6.1 Parser and schema</h3>
+<p><code>iter_envelopes(path, stats)</code> wraps a zstd stream reader in a text reader and processes line by line. A blank line increments <code>blank</code>; invalid JSON increments <code>bad_json</code>; an envelope that fails Pydantic validation increments <code>bad_schema</code>; a corrupt or truncated zstd frame ends the file early and increments <code>read_errors</code>. Nothing is fatal. The models declare only fields confirmed in the real files and ignore the rest. <code>seriesState</code> is kept as a raw dictionary because it is large; <code>extract_players()</code> walks it and returns typed <code>PlayerSnapshot</code> objects (money, loadout, net worth, position, inventory item ids, character).</p>
+<h3 id="s6-2">6.2 The extraction state machine</h3>
+<p><code>extract_series()</code> keeps a small cursor: session number, current game id and number, current round number, and whether the first kill of the round has been seen. For each event:</p>
+<table>
+<tr><th>Event</th><th>Action</th></tr>
+<tr><td>retraction (<code>!</code>)</td><td>Skip and count.</td></tr>
+<tr><td><code>grid-started-feed</code></td><td>First one only marks the feed as started; later ones start a new session and reset the game and round cursor.</td></tr>
+<tr><td><code>game-started-round</code></td><td>Register the game (map, bounds, game number) and the ten players; set the current game and round; create the round record.</td></tr>
+<tr><td><code>round-started-freezetime</code></td><td>Set the round, store <code>freeze_start_ms</code>, reset the first-kill flag.</td></tr>
+<tr><td><code>round-ended-freezetime</code></td><td>Store <code>live_start_ms</code>; read the current game from <code>seriesState.games[]</code> by id (earlier games are present too) and write one <code>round_players</code> row per player with side, money, loadout and <code>held_at_buy_end</code>.</td></tr>
+<tr><td><code>game-ended-round</code></td><td>Store <code>end_ms</code>; fill <code>held_at_round_end</code>.</td></tr>
+<tr><td><code>team-won-round</code>, <code>player-completed-plantBomb</code></td><td>Winner team id; first plant time.</td></tr>
+<tr><td><code>player-killed-player</code></td><td>Append a kill with <code>t_live_s</code>, both positions, the weapon (only when the delta names exactly one) and <code>first_in_round</code>.</td></tr>
+<tr><td><code>player-damaged-player</code></td><td>Append damage; weapon only when exactly one source is named; amount is the sum of the source amounts.</td></tr>
+<tr><td><code>player-used-ability</code></td><td>Append an ability event with its 2D position.</td></tr>
+</table>
+<p>The supplement is read afterwards. Round spans (freeze start to round end) are sorted per game, and a binary search assigns each cast to the round that contains its timestamp; a cast outside every span keeps a null round.</p>
+<h3 id="s6-3">6.3 Loading and validity</h3>
+<p><code>load_series()</code> runs inside one transaction: delete every row of that series from all tables, insert the new rows, write the <code>ingest_log</code> row; on error it rolls back. After all series, <code>apply_meta_validity()</code> reads <code>meta/games.csv</code> through DuckDB&rsquo;s CSV reader (VALORANT rows only), sets <code>games.valid</code> from <code>session_valid</code> for matched games and sets false for games not in the file. <code>build_operator_rounds()</code> then rebuilds the derived table. All metrics filter to valid games.</p>
+</section>
+
+<section>
+<h2 id="s7">7. Spatial model</h2>
+<h3 id="s7-1">7.1 Coordinate transform</h3>
+<p>Each map has constant declared bounds in the feed (identical in every game of that map). The transform to the unit square is affine: <code>u = scale_x &middot; x + offset_x</code> with <code>scale_x = 1 / (max_x &minus; min_x)</code> and <code>offset_x = &minus;min_x &middot; scale_x</code>, and the same for <code>v</code> from y. <code>v</code> grows with world y; the interface flips it for the screen. The real aspect ratio (0.89 to 1.20 across maps) is kept in <code>aspect</code> so a drawing can restore it.</p>
+<p><code>to_unit(x, y)</code> returns <code>None</code> for a point more than 10% of the map size outside the bounds (the off-map sentinels) and for unreliable maps (<code>summit</code>); points up to 10% outside are clamped to the edge. In the data, 99.6% to 99.99% of positions fall inside the bounds plus 5% on every supported map.</p>
+<h3 id="s7-2">7.2 Grid bins</h3>
+<ul>
+<li><b>Anchor grid 12 &times; 12</b> (about 10 m per cell) for Anchor Concentration; the cell size with the best split-half stability after removing the sample-size artefact.</li>
+<li><b>Display grid 32 &times; 32</b> for the heat map and the per-round points.</li>
+<li><b>Footprint grid 64 &times; 64</b> for the outline: all kill and attacker-damage positions on the map, counted per cell and scaled by <code>log(1 + count)</code> divided by the maximum.</li>
+</ul>
+<p><code>top_k_share</code> is the share of points in the three fullest bins (ties broken by bin index). <code>baseline_top_k_share</code> draws <code>n</code> points at random with replacement from all Operator positions on the same map and side, 200 times with a fixed seed, and averages the same share; this is the &ldquo;map norm&rdquo;.</p>
+<div class="note"><b>Experiment result (docs/SPATIAL.md).</b> A player&rsquo;s Operator positions are only about 4 percentage points more concentrated than random Operator positions on the same map (median over 283 groups with n &ge; 15), and the ranking of that excess between two halves of a player&rsquo;s data is weak (correlation 0.05 to 0.28). Snipers mostly use the map&rsquo;s standard angles, so Anchor Concentration is always shown with its map norm.</div>
+</section>
+
+<section>
+<h2 id="s8">8. Metrics in detail</h2>
+<p>Every metric function has the signature <code>metric(con, player_id, map_name, side=None) &rarr; MetricResult(metric, value, n, confidence, evidence, details)</code>. Evidence is a sorted list of distinct <code>(series_id, game_number, round_number)</code>. Confidence is High for n &ge; 15, Medium for 8 to 14, Low below 8. Only valid games are used.</p>
+<table>
+<tr><th>Metric</th><th>Definition as implemented</th><th>n</th><th>Notes</th></tr>
+<tr><td><b>OPR</b> Op Presence Rate</td><td>operator rounds &divide; eligible rounds. A round is <em>eligible</em> if the player is in <code>operator_rounds</code>, or held an Operator at buy end, or <code>money + loadout_value &ge; 4,700</code>.</td><td>Operator rounds</td><td>Estimate: <code>loadoutValue</code> also counts armour and pistol. Details: operator and eligible counts.</td></tr>
+<tr><td><b>OPI</b> Opening Pick Index</td><td>(Operator first kills &minus; first deaths) &divide; opening duel rounds, range &minus;1 to +1. An opening duel round is an Operator round whose first kill is within 25.0 s of the end of the buy phase and where the player is the killer with an Operator or the victim while holding one at buy end.</td><td>Operator rounds</td><td>Also reports <code>opening_duel_rate</code> = duel rounds &divide; Operator rounds, so a high OPI on few duels is visible.</td></tr>
+<tr><td><b>AC</b> Anchor Concentration</td><td>Share of the player&rsquo;s Operator kill positions (killer) and death positions (victim holding an Operator at buy end) that fall in the three fullest 12 &times; 12 cells.</td><td>kept positions</td><td>Reported with <code>map_baseline</code>, <code>excess_over_baseline</code>, <code>top_cells</code>, per-cell evidence and <code>dropped_off_map</code>.</td></tr>
+<tr><td><b>UDV</b> Utility Disruption Vulnerability</td><td>Operator deaths (victim held an Operator at buy end) that were preceded, within 3.0 s, by an enemy cast of a flash or smoke ability with quality <code>ok</code> whose horizontal aim was within 30&deg; of the direction to the victim &divide; all such deaths. Also reports flash and smoke separately.</td><td>Operator deaths</td><td>Estimate. Ability lists: flash = flashpoint, flash-drive, blindside, dizzy, curveball; smoke = sky-smoke, dark-cover, nebula-dissipate, poison-cloud, toxic-screen, cloudburst (from game knowledge, to be reviewed).</td></tr>
+<tr><td><b>RPA</b> Re-Peek Aggression</td><td>A duel starts at the player&rsquo;s first Operator damage event of the round. It is a re-peek if the player deals damage to, or takes damage from, an enemy at a later millisecond within 4.0 s (inclusive). RPA = re-peeks &divide; duels.</td><td>Operator duels</td><td>Damage-based because there are no shot events.</td></tr>
+</table>
+<h3 id="s8-1">8.1 Edge cases handled</h3>
+<ul>
+<li>Zero eligible rounds, zero opening duels or zero deaths: the value is <code>None</code>, n is reported, confidence is Low, and the card says &ldquo;not enough data&rdquo;.</li>
+<li>Side split: <code>attacker</code> or <code>defender</code> uses the side at buy end (<code>round_players.side</code>); sides swap at halftime, so a player has both.</li>
+<li>Ties on the same millisecond follow stream order (the auditor first used an arbitrary tie-break and obtained a different OPI for one player; the stream order was correct).</li>
+</ul>
+<h3 id="s8-2">8.2 Timing window</h3>
+<p>The dossier also carries <code>timing_window_sec</code>: the median, over rounds, of the time (seconds after the end of the buy phase) of the player&rsquo;s first Operator damage event, rounded to 0.1 s, with <code>timing_n</code> rounds. The brief may only repeat this value.</p>
+</section>
+
+<section>
+<h2 id="s9">9. AI layer</h2>
+<h3 id="s9-1">9.1 Contract</h3>
+<p><b>Input</b> (<code>DossierInput</code>): player id, map, side, Operator-round count, confidence, the five <code>MetricPayload</code> objects (value, n, confidence, evidence list capped at 25, scalar details), the hotspots (cell, centre x and y in the unit square, count, share, evidence), the timing window and <code>dataset_hash</code>, the first 16 hex characters of the SHA-256 of the canonical JSON of everything else.</p>
+<p><b>Output</b> (<code>CoachingBrief</code>): <code>tendency_headline</code>, <code>map_hotspots[]</code> (x, y, label, evidence), <code>timing_window_sec</code>, <code>counter_utility_plan[]</code>, <code>confidence_level</code>, <code>cited_rounds[]</code>, <code>caveats[]</code>. The provider chain and the grounding check are summarised below.</p>
+<!--FIG:ai-->
+<h3 id="s9-2">9.2 Provider chain</h3>
+<table>
+<tr><th>Provider</th><th>Behaviour</th></tr>
+<tr><td>Cache (<code>cache.py</code>)</td><td>SQLite table <code>briefs</code>, primary key (player, map, side, dataset hash, prompt version). A hit is validated again, so a tampered or outdated entry is ignored with a warning. A read-only mode never creates or writes the file (used for the committed fixture).</td></tr>
+<tr><td>Live model (<code>muse_spark.py</code>)</td><td>Used only if <code>MUSE_API_KEY</code> is set. <code>POST {base}/chat/completions</code> with Bearer authentication; body: model, messages (system rules, then the payload and the output schema), <code>max_completion_tokens</code> 8000, <code>reasoning_effort</code> low, and <code>response_format</code> of type <code>json_schema</code>. <code>temperature</code> is left unset because the documentation advises it. Retries: transport errors, HTTP 429 and 5xx up to three attempts with growing back-off; other 4xx are not retried; <code>finish_reason = length</code> raises a clear &ldquo;answer cut off&rdquo; error. The key is never logged or placed in an error message.</td></tr>
+<tr><td>Template (<code>template.py</code>)</td><td>Deterministic rules turn the payload into a brief: headline from OPR and OPI, one hotspot per top cell, plan lines for Anchor (compared with the map norm, with wording bands at the measured 90th percentile of 13 points and a minimum of 15 positions), UDV, Re-Peek and timing, and caveats by confidence. Numbers are copied from the payload and the result is validated before it is returned.</td></tr>
+<tr><td>Service (<code>provider.py</code>)</td><td><code>BriefService.get_brief</code> tries cache, then live (two attempts), then template, and never raises for provider problems. A live brief that passes is stored; a template brief is not stored by the service (the fixture builder stores it).</td></tr>
+</table>
+<h3 id="s9-3">9.3 Grounding validator</h3>
+<p><code>validate_brief(brief, payload)</code> returns the brief (with the confidence level forced) and a list of errors. A brief with any error is rejected.</p>
+<table>
+<tr><th>Rule</th><th>Rejects</th></tr>
+<tr><td>Citations</td><td>Any cited round or hotspot evidence not in the input; an empty citation list when the input has evidence.</td></tr>
+<tr><td>Hotspots</td><td>A hotspot whose x, y is not within 0.02 of an input hotspot.</td></tr>
+<tr><td>Timing</td><td>A <code>timing_window_sec</code> that differs from the input value by more than 0.05 s.</td></tr>
+<tr><td>Numbers</td><td>A number not present in the input (tolerance follows the decimals written); spelled-out numbers above three and the word &ldquo;percent&rdquo;; a percentage that is not a metric value (a count is not accepted as a percentage); a number inside a sentence that does not name the metric it belongs to (keywords belong to one metric only). Plain counts and the integers 1 to 3 may appear anywhere.</td></tr>
+<tr><td>Confidence</td><td>An input whose stored confidence contradicts its Operator-round count; a Low-confidence brief with no caveat. The brief&rsquo;s own <code>confidence_level</code> is overwritten with the input&rsquo;s, and the correction is reported.</td></tr>
+</table>
+<div class="note"><b>What the validator does not guarantee.</b> It checks that numbers and cited rounds exist and sit in the right context. It does not check that a qualitative sentence is true, that a cited round supports the claim, or that an integer between 1 and 3 is right. A real model once wrote &ldquo;46% accuracy&rdquo; for an Anchor value; that case, and the gaps an independent audit found afterwards, are covered by tests (<code>docs/AUDIT.md</code>).</div>
+<h3 id="s9-4">9.4 Prompt</h3>
+<p>The system prompt (version 3) tells the model to use only the supplied JSON, to write values as whole-number percentages or two decimals and nothing else numeric, to cite only supplied evidence with the exact ids, to use only the supplied hotspots and timing value, to follow the supplied confidence and say when the sample is small, to describe play only (nothing about personal life or intent), to tie every plan item to a supplied number and mark estimates, to write full sentences, and to answer with one JSON object. Changing the prompt text requires bumping <code>PROMPT_VERSION</code>, which invalidates cached briefs.</p>
+</section>
+
+<section>
+<h2 id="s10">10. API reference</h2>
+<p>The service is created by <code>create_app(source, service, static_dir)</code>. All data routes are <code>GET</code>, under <code>/api</code>; <code>side</code> is <code>both</code> (default), <code>attacker</code> or <code>defender</code>. Errors: 404 when there is no Operator data for the request or no outline for a map; 422 for a missing or invalid parameter. If <code>frontend/dist</code> exists it is served at <code>/</code>.</p>
+<table>
+<tr><th>Route</th><th>Parameters</th><th>Returns</th></tr>
+<tr><td><code>/api/status</code></td><td>none</td><td><code>{mode: live|fixtures, llm, players, note}</code>, used for the mode badge.</td></tr>
+<tr><td><code>/api/teams</code></td><td>none</td><td>Teams that have listed players: id, name, player count.</td></tr>
+<tr><td><code>/api/players</code></td><td>optional <code>team</code></td><td>Players with at least 5 Operator rounds: id, name (live mode only), team, Operator-round count.</td></tr>
+<tr><td><code>/api/maps</code></td><td><code>player</code></td><td>Maps with the Operator-round count per side.</td></tr>
+<tr><td><code>/api/footprint</code></td><td><code>map</code></td><td>64 &times; 64 density cells and the aspect ratio, for the outline.</td></tr>
+<tr><td><code>/api/profile</code></td><td><code>player_id, map, side</code></td><td>Player, <code>DossierInput</code> payload (metrics, hotspots, timing), 32 &times; 32 heat cells and round cards.</td></tr>
+<tr><td><code>/api/rounds</code></td><td><code>player_id, map, side</code></td><td>Round cards: ids, side, origin, first contact time, duel result, round result, spike planted, coarse cells.</td></tr>
+<tr><td><code>/api/dossier</code></td><td><code>player_id, map, side, refresh</code></td><td>Profile plus brief with <code>source</code>, <code>origin</code>, <code>model</code> and <code>warnings</code>.</td></tr>
+<tr><td><code>/api/briefing</code></td><td><code>player_id, map, side</code></td><td>One printable HTML page (headline, metrics, plan, caveats, cited rounds, print button). Text is HTML-escaped.</td></tr>
+</table>
+<h3 id="s10-1">10.1 Sources</h3>
+<p><b>LiveSource</b> reads DuckDB: players and teams from <code>operator_rounds</code> and <code>players</code> (latest team by series id), maps by side, the profile through <code>build_dossier</code> plus three SQL queries (points, round cards, footprint). <b>FixtureSource</b> loads every stored profile and footprint into memory from the read-only SQLite file and answers lookups. Both return the same models, so the interface cannot tell them apart apart from the badge.</p>
+<h3 id="s10-2">10.2 Configuration</h3>
+<table>
+<tr><th>Variable</th><th>Default</th><th>Meaning</th></tr>
+<tr><td><code>VALSNIPER_MODE</code></td><td>(empty)</td><td><code>fixtures</code> forces the offline demo even if a database exists.</td></tr>
+<tr><td><code>VALSNIPER_DB</code></td><td><code>data/valsniper.duckdb</code></td><td>Local database path.</td></tr>
+<tr><td><code>VALSNIPER_FIXTURES</code></td><td><code>fixtures/llm_cache/demo.sqlite</code></td><td>Committed demo file.</td></tr>
+<tr><td><code>VALSNIPER_CACHE</code></td><td><code>data/cache/briefs.sqlite</code></td><td>Brief cache in live mode (git-ignored).</td></tr>
+<tr><td><code>VALSNIPER_STATIC</code></td><td><code>frontend/dist</code></td><td>Built UI served at <code>/</code>.</td></tr>
+<tr><td><code>MUSE_API_KEY</code></td><td>(empty)</td><td>Enables the live model; empty means cache and template only.</td></tr>
+<tr><td><code>MUSE_BASE_URL</code>, <code>MUSE_MODEL</code>, <code>MUSE_TIMEOUT_S</code>, <code>MUSE_REASONING_EFFORT</code>, <code>MUSE_CHAT_PATH</code></td><td><code>https://api.meta.ai/v1</code>, <code>muse-spark-1.3</code>, 60, low, <code>/chat/completions</code></td><td>Live client settings.</td></tr>
+</table>
+</section>
+
+<section>
+<h2 id="s11">11. Frontend</h2>
+<!--FIG:frontend-->
+<h3 id="s11-1">11.1 State and data loading</h3>
+<p><code>App.tsx</code> owns five pieces of state: team filter, selected player, map, side and the selected round. A small hook, <code>useAsync(load, key)</code>, runs a loader when its key changes and drops stale answers. The player list loads first and selects the player with the most Operator rounds; the maps load for that player and select the busiest map; the dossier and the map footprint load together. Changing the player resets the map; changing any of player, map or side clears the round selection. Loading, error and empty states each have their own panel.</p>
+<h3 id="s11-2">11.2 The minimap</h3>
+<p><code>Minimap.tsx</code> sizes a canvas to the available box while keeping the map&rsquo;s aspect ratio, scales it by <code>devicePixelRatio</code>, and calls <code>drawScene()</code> from <code>lib/draw.ts</code>, which paints in this order: background gradient and grid, the 64 &times; 64 footprint as translucent squares (the outline), the 32 &times; 32 heat as additive radial glows, the three anchor rings with rank numbers, every round&rsquo;s kill (circle) and death (diamond) points at low opacity, and the selected round&rsquo;s points with a halo. Hover shows the number of Operator positions in the cell. The canvas has a text alternative listing the anchor cells.</p>
+<h3 id="s11-3">11.3 Components</h3>
+<ul>
+<li><b>Selector</b>: team menu, player buttons (name in live mode, <code>Player &lt;id&gt;</code> in the demo), map chips with counts, side control.</li>
+<li><b>MetricCards</b>: five cards, each with value, bar, plain-language line, <code>n</code> and a confidence badge (text plus three bars, so colour is never the only signal). OPR and UDV carry an &ldquo;estimate&rdquo; tag; Anchor shows the map-norm marker; Re-Peek is a wide row.</li>
+<li><b>RoundTimeline</b>: one square per Operator round (teal opening kill, rose opening death, faded if the round was lost), previous and next buttons, arrow keys, and a detail row.</li>
+<li><b>BriefCard</b>: source badge (<em>Template &middot; no AI</em>, <em>AI-written</em>, <em>AI-written &middot; cached</em>), confidence, headline, plan, caveats, warnings, cited-round chips that select the round on the map, and the export link.</li>
+</ul>
+<h3 id="s11-4">11.4 Layout, accessibility and testing</h3>
+<p>The layout is three columns (252 px, flexible, 500 px) with a minimum height of 704 px and a minimum width of 1,180 px; shorter windows scroll vertically and the top bar is sticky. This was fixed after a real browser window (about 1214 &times; 640) squeezed the brief to a line and a half; a browser test now asserts the brief stays at least 320 px tall at three window sizes. Controls are buttons with labels, the timeline is operable by keyboard, motion respects <code>prefers-reduced-motion</code>, and focus rings are visible. The 5 browser tests cover the judge path on the offline demo (player, side, five metric cards with n and confidence, brief source, round selection, export link, no console errors) and the layout.</p>
+</section>
+
+<section>
+<h2 id="s12">12. Build, run and test</h2>
+<h3 id="s12-1">12.1 Commands</h3>
+<table>
+<tr><th>Command</th><th>What it does</th></tr>
+<tr><td><code>./demo.sh [--no-open] [--port N] [--live] [--rebuild]</code></td><td>Set up if needed, start the offline demo (or live mode with <code>--live</code>), open the browser.</td></tr>
+<tr><td><code>make setup</code> / <code>make demo</code> / <code>make test</code></td><td>Create the venv and install; build the UI and serve it; run pytest, Ruff, Vitest, the build and Playwright.</td></tr>
+<tr><td><code>make ingest</code> / <code>make fixtures</code> / <code>make live</code></td><td>Build the local database (about 30 minutes); rebuild the committed demo file; serve from the local database.</td></tr>
+<tr><td><code>python scripts/inspect_grid.py</code></td><td>Schema discovery and presence rates over a sample (writes <code>docs/DATA_REPORT.md</code>).</td></tr>
+<tr><td><code>python scripts/show_metrics.py</code>, <code>spatial_experiments.py</code>, <code>check_muse_live.py</code></td><td>Print metrics for top players; reproduce the grid experiment; one real model call validated like production (needs a key).</td></tr>
+</table>
+<h3 id="s12-2">12.2 Test inventory</h3>
+<table>
+<tr><th>Area</th><th>File(s)</th><th>Tests</th></tr>
+<tr><td>Parser, extraction, loader, CLI</td><td>test_parser, test_extract, test_loader, test_cli</td><td>7, 6, 6, 3</td></tr>
+<tr><td>Spatial and metrics</td><td>test_spatial, test_metrics_opr_opi, test_metrics_anchor, test_metrics_udv_repeek</td><td>8, 6, 3, 3</td></tr>
+<tr><td>AI layer</td><td>test_llm_validate, test_llm_chain, test_llm_muse, test_llm_dossier</td><td>18, 10, 10, 1</td></tr>
+<tr><td>API and factory</td><td>test_api, test_main</td><td>7, 3</td></tr>
+<tr><td>Frontend</td><td>Vitest; Playwright smoke and layout</td><td>2; 2 + 3</td></tr>
+</table>
+<p>The tests use a synthetic GRID-shaped series with known answers (three rounds, 23 envelope lines, 26 events, two Operator rounds) and small hand-built databases, so no real data is needed. Metric expectations are computed by hand in comments. The committed demo file is also tested: every brief in it must pass the validator.</p>
+<h3 id="s12-3">12.3 Verified runs</h3>
+<ul>
+<li>Fresh clone into an empty folder (author and independent auditor): <code>make setup</code> (about 15 to 36 s), <code>make test</code> (86 backend tests at the time, Ruff, Vitest, build, Playwright), and the demo serving <code>/api/status</code>, <code>/api/players</code>, <code>/api/dossier</code> and the UI with no key, database or network.</li>
+<li><code>./demo.sh</code> from a fresh clone: set-up, free-port fallback, browser launcher call (with a stub), clean shutdown on termination. Opening Chrome itself on macOS was not exercised by the author.</li>
+<li>Tested only on Python 3.14.7 and Node 24.22; older supported versions are untested.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="s13">13. Security, privacy and licences</h2>
+<table>
+<tr><th>Topic</th><th>Measure</th></tr>
+<tr><td>Secrets</td><td>Keys only through environment variables; <code>.env*</code> is git-ignored (only <code>.env.example</code> with empty values is tracked); the PyCharm HTTP Client private file is ignored; the client never logs the key or puts it in an error. An independent search of all revisions found none.</td></tr>
+<tr><td>Raw data</td><td><code>data/grid/</code>, <code>*.duckdb</code>, <code>*.zst</code>, <code>*.parquet</code> and <code>node_modules</code> are ignored; no such file was ever committed. The only data-shaped file is the demo fixture.</td></tr>
+<tr><td>Fixture content</td><td>Player ids, metric aggregates, round references (series, game and round numbers), coarse 32 &times; 32 cells, hotspot centres, map footprints, team names and briefs. No player names, raw coordinates, game UUIDs or event ids.</td></tr>
+<tr><td>Output safety</td><td>The printable briefing HTML-escapes every inserted value; the model is told not to comment on personal life or intent.</td></tr>
+<tr><td>Third-party licences</td><td>All direct dependencies are MIT, BSD, Apache-2.0 or MPL-2.0 (list in <code>THIRD_PARTY.md</code>). The project is AGPL-3.0.</td></tr>
+<tr><td>Game IP</td><td>No Riot Games artwork, logos, map images or audio; the mark and map outlines are original.</td></tr>
+<tr><td>Data licence</td><td>The GRID data is proprietary and usable only to build the hackathon project; the committed fixture is a small aggregate demonstration, to be re-read against the licence before submission.</td></tr>
+</table>
+</section>
+
+<section>
+<h2 id="s14">14. Quality assurance and process</h2>
+<h3 id="s14-1">14.1 Evidence discipline</h3>
+<p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (14 rows at the time of writing) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. Junie has not been used so far and no document claims it.</p>
+<h3 id="s14-2">14.2 Independent audit</h3>
+<p>A second agent in a fresh context, given only a checklist, recomputed OPR, OPI and RPA from the raw files with its own code (all matched), attacked the validator (it found several gaps; five were closed with tests and the rest are documented as limits), searched all git history for keys, raw data and Riot assets (none), and cloned and ran the project from scratch. The full report and the disposition of each finding are in <code>docs/AUDIT.md</code>. It was an independent <em>context</em> of the same model family, not an independent team.</p>
+<h3 id="s14-3">14.3 Issues found during the build</h3>
+<ul>
+<li>Real events were briefly written into a documentation file before the data licence was read; removed and amended before any push.</li>
+<li>A first grid-size table was an artefact of sample size; re-measured against a random baseline.</li>
+<li>A template sentence compared the busiest single cell with the top-three norm; validators could not catch it because every number existed in the input.</li>
+<li>A live answer was cut off by a token cap shared with the model&rsquo;s reasoning; the cap was raised and the cut-off is now reported.</li>
+<li>The brief panel was squeezed in a real browser window; fixed and covered by a test.</li>
+</ul>
+</section>
+
+<section>
+<h2 id="s15">15. Limitations and future work</h2>
+<ul>
+<li><b>Estimated metrics:</b> OPR eligibility and UDV; Re-Peek is damage-based. No coach has reviewed the definitions or the interface.</li>
+<li><b>Weak anchor signal:</b> Anchor Concentration is a few points above the map norm and not stable between halves of a player&rsquo;s data.</li>
+<li><b>Data gaps:</b> skipped retraction events, unexplained repeated victims, one unsupported map, inferred Operator origin, event-snapshot positions (some positions may lag).</li>
+<li><b>AI layer:</b> the validator is not a truth check; the committed demo briefs are template text; the live path was exercised in development with a small number of calls.</li>
+<li><b>Demo scope:</b> three players, four maps, no hosted instance.</li>
+<li><b>Environment:</b> only one Python and one Node version were tested.</li>
+</ul>
+<h3 id="s15-1">15.1 Next steps</h3>
+<ol>
+<li>Have a coach review the metrics and the interface; record the outcome in the evidence log.</li>
+<li>Regenerate the demo fixture with live-written briefs, review it, and commit it.</li>
+<li>Recompute Anchor Concentration and UDV independently, as was done for the other three metrics.</li>
+<li>Handle retraction events and add shooter positions at Operator damage events to the anchor points.</li>
+<li>Provide a hosted demo and a CI workflow once it can be shown to pass.</li>
+</ol>
+</section>
+
+<section>
+<h2 id="s16">Appendix A. Example responses</h2>
+<p>From the committed demo (<code>VALSNIPER_MODE=fixtures</code>), shortened:</p>
+<pre>GET /api/status
+{"mode":"fixtures","llm":"offline (cache and template)","players":3,
+ "note":"Offline demo: committed aggregate fixtures, no GRID data, no network."}
+
+GET /api/dossier?player_id=41138&amp;map=haven&amp;side=attacker
+{"profile":{"player":{"player_id":"41138","name":null,"team_name":"Team Liquid Visa","operator_rounds":14},
+            "payload":{"map_name":"haven","side":"attacker","operator_rounds":14,"confidence":"medium",
+                       "metrics":[{"name":"OPR","value":0.1,"n":14,...}, ...5 metrics],
+                       "hotspots":[{"cell":[7,8],"count":3,"share":0.21,...}, ...],
+                       "timing_window_sec":26.4,"dataset_hash":"..."},
+            "heat":[{"i":..,"j":..,"v":..}],"rounds":[{"series_id":"...","game_number":1,"round_number":..,
+                    "duel":"opening kill","won":true,"points":[...]}]},
+ "brief":{"source":"cache","origin":"template","brief":{"tendency_headline":"...",
+          "counter_utility_plan":["..."],"confidence_level":"medium","cited_rounds":[...],"caveats":["..."]}}}</pre>
+<h2 id="s17">Appendix B. Glossary</h2>
+<table>
+<tr><th>Term</th><th>Meaning</th></tr>
+<tr><td>Operator</td><td>The sniper rifle (4,700 credits in game).</td></tr>
+<tr><td>Series, game, round</td><td>A match (best of 3 or 5), one map within it, one round within a map.</td></tr>
+<tr><td>Buy phase / live phase</td><td>The freeze period before a round and the part after it ends; <code>t_live_s</code> counts from the end of the buy phase.</td></tr>
+<tr><td>Envelope, event, session</td><td>A line of the feed, an item inside it, and one continuous feed recording (a few files contain two).</td></tr>
+<tr><td>Evidence id</td><td><code>(series_id, game_number, round_number)</code>.</td></tr>
+<tr><td>Map norm</td><td>The Anchor value expected from random Operator positions on the same map, side and sample size.</td></tr>
+<tr><td>Grounding</td><td>The rule that the model may use only supplied numbers and cite only supplied rounds, enforced by <code>validate.py</code>.</td></tr>
+<tr><td>Fixture</td><td>The committed <code>demo.sqlite</code> with aggregate profiles, outlines and briefs for offline use.</td></tr>
+<tr><td>GRID</td><td>The esports data provider whose official feed is the data source.</td></tr>
+</table>
+<h2 id="s18">Appendix C. Related documents</h2>
+<table>
+<tr><th>Document</th><th>Content</th></tr>
+<tr><td><code>docs/METRICS.md</code></td><td>Authoritative metric definitions and the decisions that changed them.</td></tr>
+<tr><td><code>docs/DATA_REPORT.md</code>, <code>DATA_REPORT_PATHS.md</code>, <code>DATA_VALIDATION.md</code></td><td>The real schema, field presence rates and the answers to the Phase 0 checklist.</td></tr>
+<tr><td><code>docs/SPATIAL.md</code></td><td>Transform derivation and the grid-size experiment.</td></tr>
+<tr><td><code>docs/METHODOLOGY.md</code>, <code>docs/AUDIT.md</code></td><td>Approach, validation, limits; the independent audit.</td></tr>
+<tr><td><code>docs/evidence/EVIDENCE_LOG.md</code></td><td>Every working step, failures included.</td></tr>
+<tr><td><code>README.md</code>, <code>JUDGES.md</code>, <code>COMPLIANCE.md</code>, <code>THIRD_PARTY.md</code>, <code>AI_SHOWCASE.md</code></td><td>Run steps, judge guide, rule checklist, dependencies, AI workflow story.</td></tr>
+</table>
+</section>
