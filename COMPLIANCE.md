@@ -4,7 +4,7 @@ Project: Qubro ValSniper. Hackathon: Cloud9 x JetBrains: Sky's the Limit 2026. C
 
 | Rule (Official Rules) | Evidence | Status |
 |---|---|---|
-| Built with at least one JetBrains tool | PyCharm (IDE and Agents panel), JetBrains Air (Claude agent) and Junie (one session, UI unit tests, log row 15); [docs/evidence/](docs/evidence/README.md) | PARTIAL: see the evidence log (15 rows) and `docs/evidence/screenshots/`; PyCharm feature screenshots (debugger, Database tool, HTTP Client) still to come |
+| Built with at least one JetBrains tool | PyCharm (IDE and Agents panel), JetBrains Air (Claude agent) and Junie (one session, UI unit tests, log row 15); [docs/evidence/](docs/evidence/README.md) | PARTIAL: see the evidence log and `docs/evidence/screenshots/`; PyCharm feature screenshots (debugger, Database tool, HTTP Client) still to come |
 | Public repo on GitHub/GitLab/Bitbucket with all source, assets and run instructions | This repo; run steps in README | Pushed to GitHub on 2026-12-09 (public visibility to be checked by the human) |
 | Open-source licence file at root, detectable in About | `LICENSE` (full AGPL-3.0 text) | PENDING: the file is the AGPL-3.0 text but reflowed with three `http://` URLs (independent audit); the human should replace it with the canonical text and check the GitHub About box |
 | `.idea`, `.junie`, `.air` committed as evidence (encouraged) | `.idea/` and `.junie/guidelines.md` tracked, secrets scanned by `scripts/check_evidence.py`; no `.air/` folder exists | PARTIAL |

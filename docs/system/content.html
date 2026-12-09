@@ -353,7 +353,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <section>
 <h2 id="s14">14. Quality assurance and process</h2>
 <h3 id="s14-1">14.1 Evidence discipline</h3>
-<p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (15 rows at the time of writing) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. One Junie session (UI unit tests, log row 15) has been run and logged; the other Junie tasks have not, and no document claims more.</p>
+<p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (the file itself holds the current count) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. One Junie session (UI unit tests, log row 15) has been run and logged; the other Junie tasks have not, and no document claims more.</p>
 <h3 id="s14-1b">14.1a JetBrains tools: status</h3>
 <table>
 <tr><th>Tool</th><th>How it is used</th><th>Evidence</th></tr>
