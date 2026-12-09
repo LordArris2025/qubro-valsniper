@@ -1,0 +1,86 @@
+"""The validator is the grounding guarantee: it must reject anything not in the input."""
+
+import pytest
+from payloads import R, make_payload
+from valsniper.llm.schema import CoachingBrief, EvidenceRef, HotspotOut
+from valsniper.llm.validate import validate_brief
+
+FAKE = EvidenceRef(series_id="S9", game_number=7, round_number=99)
+
+
+def good(**kw) -> CoachingBrief:  # type: ignore[no-untyped-def]
+    base = {
+        "tendency_headline": "Holds an Operator in 4 rounds; OPR 80% on estimated eligibility.",
+        "map_hotspots": [HotspotOut(x=0.5 / 12, y=0.5 / 12, label="Corner cell", evidence=R[:2])],
+        "timing_window_sec": 14.2,
+        "counter_utility_plan": ["Flash or smoke the main angle: UDV is 0.38 over 8 deaths."],
+        "confidence_level": "low",
+        "cited_rounds": R[:3],
+        "caveats": ["Small sample: 4 Operator rounds."],
+    }
+    return CoachingBrief(**{**base, **kw})
+
+
+def test_clean_brief_passes() -> None:
+    r = validate_brief(good(), make_payload())
+    assert r.ok, r.errors
+    assert r.forced == []
+
+
+def test_made_up_round_is_rejected() -> None:
+    r = validate_brief(good(cited_rounds=[*R[:2], FAKE]), make_payload())
+    assert not r.ok and "S9/7/99" in r.errors[0]
+
+
+def test_made_up_round_inside_a_hotspot_is_rejected() -> None:
+    h = HotspotOut(x=0.5 / 12, y=0.5 / 12, label="Corner cell", evidence=[FAKE])
+    assert not validate_brief(good(map_hotspots=[h]), make_payload()).ok
+
+
+def test_invented_hotspot_is_rejected() -> None:
+    h = HotspotOut(x=0.9, y=0.1, label="Somewhere", evidence=[])
+    r = validate_brief(good(map_hotspots=[h]), make_payload())
+    assert not r.ok and "not an input hotspot" in r.errors[0]
+
+
+def test_contradicting_number_is_rejected_and_matching_forms_pass() -> None:
+    bad = validate_brief(good(tendency_headline="OPR is 99% for this player."), make_payload())
+    assert not bad.ok and "99" in bad.errors[0]
+    for text in ("OPR is 80%.", "OPR is 0.8.", "OPR is 0.80.", "Opening pick index 0.33."):
+        assert validate_brief(good(tendency_headline=text), make_payload()).ok, text
+
+
+def test_unsupported_number_in_plan_and_caveat_is_rejected() -> None:
+    assert not validate_brief(good(counter_utility_plan=["Use 7 flashes."]), make_payload()).ok
+    assert not validate_brief(good(caveats=["Based on 40 rounds."]), make_payload()).ok
+
+
+def test_confidence_is_forced_to_follow_n() -> None:
+    r = validate_brief(good(confidence_level="high"), make_payload("low"))
+    assert r.ok and r.brief.confidence_level == "low" and "high -> low" in r.forced[0]
+    r2 = validate_brief(good(confidence_level="low"), make_payload("high", n=20))
+    assert r2.brief.confidence_level == "high"
+
+
+def test_timing_window_must_be_the_input_value_or_null() -> None:
+    assert not validate_brief(good(timing_window_sec=30.0), make_payload()).ok
+    assert validate_brief(good(timing_window_sec=None), make_payload()).ok
+
+
+def test_low_confidence_requires_a_caveat() -> None:
+    r = validate_brief(good(caveats=[]), make_payload("low"))
+    assert not r.ok and "no caveat" in r.errors[0]
+    assert validate_brief(good(caveats=[]), make_payload("high", n=20)).ok
+
+
+def test_input_dataset_hash_is_stable_and_content_sensitive() -> None:
+    a, b = make_payload(), make_payload()
+    assert a.dataset_hash == b.dataset_hash and len(a.dataset_hash) == 16
+    changed = a.model_copy(update={"timing_window_sec": 15.0}).with_hash()
+    assert changed.dataset_hash != a.dataset_hash
+
+
+@pytest.mark.parametrize("bad", [{"tendency_headline": ""}, {"confidence_level": "certain"}])
+def test_schema_rejects_malformed_brief(bad: dict) -> None:  # type: ignore[type-arg]
+    with pytest.raises(ValueError):
+        good(**bad)

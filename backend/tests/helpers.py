@@ -52,7 +52,7 @@ def add_damage(con: Any, rnd: int, attacker: str, victim: str, weapon: str, t_ms
                side: str = "attacker", game: str = G, number: int = 1) -> None:  # fmt: skip
     _insert(con, "damage", [{
         "series_id": S, "game_id": game, "session": 1, "game_number": number, "round_number": rnd,
-        "t_ms": t_ms, "attacker_id": attacker, "victim_id": victim, "weapon": weapon, "amount": 50,
+        "t_ms": t_ms, "t_live_s": t_ms / 1000, "attacker_id": attacker, "victim_id": victim, "weapon": weapon, "amount": 50,
         "attacker_side": side}])  # fmt: skip
 
 

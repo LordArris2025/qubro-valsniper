@@ -4,10 +4,17 @@ from __future__ import annotations
 
 from typing import Any
 
-from valsniper.metrics.common import MetricResult, confidence, side_clause, unique_evidence
+from valsniper.metrics.common import (
+    Evidence,
+    MetricResult,
+    confidence,
+    side_clause,
+    unique_evidence,
+)
 from valsniper.spatial.clustering import (
     ANCHOR_GRID,
     baseline_top_k_share,
+    bin_index,
     top_bins,
     top_k_share,
 )
@@ -52,12 +59,13 @@ def anchor_concentration(
         POINTS_SQL.format(side=frag, player=""), [map_name, map_name, *sparams]
     ).fetchall()
 
-    kept, ev_rows = [], []
+    kept, ev_rows, kept_ev = [], [], []
     for s, g, r, x, y in mine:
         p = bounds.to_unit(x, y)
         if p is not None:
             kept.append(p)
             ev_rows.append((s, g, r))
+            kept_ev.append(Evidence(str(s), int(g), int(r)))
     pool = [p for *_, x, y in pool_rows if (p := bounds.to_unit(x, y)) is not None]
     n = len(kept)
     value = top_k_share(kept, ANCHOR_GRID)
@@ -72,6 +80,16 @@ def anchor_concentration(
             "source": "operator kills and deaths",
             "grid": ANCHOR_GRID,
             "top_cells": top_bins(kept, ANCHOR_GRID),
+            "cell_evidence": {
+                cell: sorted(
+                    {
+                        e
+                        for p, e in zip(kept, kept_ev, strict=True)
+                        if bin_index(*p, ANCHOR_GRID) == cell
+                    }
+                )
+                for cell, _ in top_bins(kept, ANCHOR_GRID)
+            },
             "map_baseline": baseline,
             "excess_over_baseline": None if value is None or baseline is None else value - baseline,
             "dropped_off_map": len(mine) - n,
