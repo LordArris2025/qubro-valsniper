@@ -354,6 +354,13 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <h2 id="s14">14. Quality assurance and process</h2>
 <h3 id="s14-1">14.1 Evidence discipline</h3>
 <p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (14 rows at the time of writing) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. Junie has not been used so far and no document claims it.</p>
+<h3 id="s14-1b">14.1a JetBrains tools: status</h3>
+<table>
+<tr><th>Tool</th><th>How it is used</th><th>Evidence</th></tr>
+<tr><td>PyCharm</td><td>Project IDE; its Agents panel hosts the coding agent (Claude through JetBrains AI). The `.idea/` project files are committed.</td><td>3 PyCharm screenshots; the human&rsquo;s commit 2038a04 (log row 11)</td></tr>
+<tr><td>JetBrains Air</td><td>The agent wrote the code and documents; the human read diffs and ran every push. All of those commits are tagged <code>[JB:Air]</code>.</td><td>Log rows 2 to 14; <code>docs/evidence/COMMIT_STATS.md</code></td></tr>
+<tr><td>Junie</td><td><b>Prepared, not yet used.</b> The project rules are in <code>AGENTS.md</code> and <code>.junie/guidelines.md</code> (both read by Junie); a separate git worktree and branch (<code>junie/tasks</code>) keep Junie&rsquo;s work apart from the main agent&rsquo;s; five bounded tasks are written in <code>docs/junie/TASKS.md</code>, with ready-to-paste prompts and the review steps in <code>docs/junie/START_HERE.md</code>. Commits are tagged <code>[JB:Junie]</code> only for changes Junie really produced and a human reviewed.</td><td>None yet. This row is updated only after a logged session with screenshots.</td></tr>
+</table>
 <h3 id="s14-2">14.2 Independent audit</h3>
 <p>A second agent in a fresh context, given only a checklist, recomputed OPR, OPI and RPA from the raw files with its own code (all matched), attacked the validator (it found several gaps; five were closed with tests and the rest are documented as limits), searched all git history for keys, raw data and Riot assets (none), and cloned and ran the project from scratch. The full report and the disposition of each finding are in <code>docs/AUDIT.md</code>. It was an independent <em>context</em> of the same model family, not an independent team.</p>
 <h3 id="s14-3">14.3 Issues found during the build</h3>
