@@ -14,7 +14,7 @@ button, select { font: inherit; color: inherit; }
 .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 .app { min-height: 100%; min-width: 1180px; display: grid; grid-template-rows: 52px max(704px, calc(100vh - 52px)); }
-.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background: rgba(10,14,20,.7); backdrop-filter: blur(6px); }
+.topbar { position: sticky; top: 0; z-index: 5; display: flex; align-items: center; gap: 14px; padding: 0 16px; border-bottom: 1px solid var(--line); background: #0a0e14; }
 .brand { display: flex; align-items: center; gap: 10px; font-weight: 700; letter-spacing: .01em; }
 .brand small { font-weight: 500; color: var(--muted); margin-left: 4px; }
 .spacer { flex: 1; }
