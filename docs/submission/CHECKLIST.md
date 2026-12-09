@@ -15,7 +15,7 @@ Deadline: **12 Jan 2027, 11:00 PT** (13 Jan 2027, 03:00 MYT). Target: submit by 
 - [ ] Replace `LICENSE` with the canonical text: `curl -fsSL https://www.gnu.org/licenses/agpl-3.0.txt -o LICENSE`; then check the GitHub About box shows AGPL-3.0
 - [ ] Make sure the GitHub repository is **public**
 - [ ] More PyCharm evidence, only if really done: Database tool, debugger on a unit test, HTTP Client (`backend/http/api.http`), each with a screenshot in `docs/evidence/screenshots/` and a log row
-- [ ] Optional: Junie session (see `docs/junie/TASKS.md`); change the README, AI_SHOWCASE and DEVPOST_TEXT Junie lines only afterwards
+- [x] Junie session T1 done and logged (row 15). Optional: another task from `docs/junie/TASKS.md` (T3 is the next safest); update the Junie lines only after a real, logged session
 - [ ] Optional: AI-written demo briefs: `read -s MUSE_API_KEY; export MUSE_API_KEY; make fixtures`, then rebuild and review the file before committing
 - [ ] Optional: ask someone who knows the game to review the interface and metrics for 10 minutes; record what they said in the evidence log
 - [ ] Record the video (`VIDEO_SCRIPT.md`), upload as **public** to YouTube, no music

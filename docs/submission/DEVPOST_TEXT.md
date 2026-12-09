@@ -22,7 +22,7 @@ It runs from a fresh clone with one command (`./demo.sh`): no API key, no GRID d
 - **Metrics:** Python and SQL with a hand-computed unit test per metric. A second agent recomputed OPR, OPI and RPA for several players from the raw files with its own code and matched the app.
 - **AI layer:** the model receives aggregates and evidence round ids only, answers in a fixed JSON schema, and a validator checks the answer. Provider chain: cache, live Muse Spark, deterministic template, so the app works with no key.
 - **Interface:** React, Vite and TypeScript with a Canvas minimap; FastAPI backend.
-- **JetBrains tools:** the project was developed in PyCharm; the coding agent ran inside JetBrains Air and PyCharm's Agents panel (Claude through JetBrains AI), with diffs reviewed by a human before each push. Every commit is tagged by the tool that wrote it, every working step is logged in `docs/evidence/EVIDENCE_LOG.md`, and `.idea/` and `.junie/guidelines.md` are committed. Junie was prepared (tasks in `docs/junie/TASKS.md`) but has not been used. [Update this sentence only after a real, logged Junie session.]
+- **JetBrains tools:** the project was developed in PyCharm; the coding agent ran inside JetBrains Air and PyCharm's Agents panel (Claude through JetBrains AI), with diffs reviewed by a human before each push. Every commit is tagged by the tool that wrote it, every working step is logged in `docs/evidence/EVIDENCE_LOG.md`, and `.idea/` and `.junie/guidelines.md` are committed. Junie (Chat in PyCharm, in a separate git worktree) wrote the UI unit tests for the Canvas drawing and formatting helpers in one short session: 22 new tests, committed by a human as `[JB:Junie]` and re-checked by the other agent (log row 15). Four more Junie tasks are prepared and were not run.
 
 ## Challenges and what we learned
 - The data did not contain what the proposal assumed (no shots, no blind events), so the metrics were redefined from the real fields before any code was written.
@@ -31,7 +31,7 @@ It runs from a fresh clone with one command (`./demo.sh`): no API key, no GRID d
 - A real browser window is shorter than the screen: the demo brief was squeezed until a screenshot from the human exposed it.
 
 ## Accomplishments
-Runs offline from a fresh clone; 91 backend tests, 2 UI unit tests and 5 browser tests; an independent audit recorded in `docs/AUDIT.md`; honest evidence log with the failures included.
+Runs offline from a fresh clone; 91 backend tests, 24 UI unit tests and 5 browser tests; an independent audit recorded in `docs/AUDIT.md`; honest evidence log with the failures included.
 
 ## Limits (also in the app and `docs/METHODOLOGY.md`)
 Estimated eligibility and utility link; no coach has reviewed it; three demo players; the committed demo briefs are template text; the validator checks numbers and citations, not every qualitative sentence.

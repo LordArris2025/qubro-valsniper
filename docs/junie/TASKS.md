@@ -1,5 +1,7 @@
 # Tasks for Junie (bounded, non-critical)
 
+**Status (2026-12-09):** T1 done in one Junie session (commit `[JB:Junie]`, evidence log row 15). T2 to T5 not run.
+
 Junie works in its own git worktree and branch, so it never touches the files the main agent is editing. The human reviews and merges. Every commit Junie makes starts with `[JB:Junie]` (the commit-msg hook enforces a tag; use only what is true). A session is logged in `docs/evidence/EVIDENCE_LOG.md` by the human, with what Junie did and what was corrected or rejected.
 
 ## Setup (human, once)

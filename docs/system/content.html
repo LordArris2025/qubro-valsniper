@@ -30,7 +30,7 @@
 <tr><td>Spatial transform and grid bins</td><td><code>spatial/*.py</code></td><td>8 tests; experiment in <code>docs/SPATIAL.md</code></td></tr>
 <tr><td>Grounded brief (cache, live model, template)</td><td><code>llm/*.py</code></td><td>39 tests; live calls against the real model during development</td></tr>
 <tr><td>HTTP API</td><td><code>api/*.py</code></td><td>10 API and factory tests</td></tr>
-<tr><td>Workbench UI</td><td><code>frontend/src</code></td><td>2 unit tests, 5 browser tests</td></tr>
+<tr><td>Workbench UI</td><td><code>frontend/src</code></td><td>24 unit tests, 5 browser tests</td></tr>
 <tr><td>One-command demo</td><td><code>demo.sh</code>, <code>Makefile</code></td><td>Fresh-clone runs by the author and by the independent auditor</td></tr>
 </table>
 <h3 id="s2-2">2.2 Technology stack</h3>
@@ -325,7 +325,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <tr><td>Spatial and metrics</td><td>test_spatial, test_metrics_opr_opi, test_metrics_anchor, test_metrics_udv_repeek</td><td>8, 6, 3, 3</td></tr>
 <tr><td>AI layer</td><td>test_llm_validate, test_llm_chain, test_llm_muse, test_llm_dossier</td><td>18, 10, 10, 1</td></tr>
 <tr><td>API and factory</td><td>test_api, test_main</td><td>7, 3</td></tr>
-<tr><td>Frontend</td><td>Vitest; Playwright smoke and layout</td><td>2; 2 + 3</td></tr>
+<tr><td>Frontend</td><td>Vitest (format 12, draw 12); Playwright smoke and layout</td><td>24; 2 + 3</td></tr>
 </table>
 <p>The tests use a synthetic GRID-shaped series with known answers (three rounds, 23 envelope lines, 26 events, two Operator rounds) and small hand-built databases, so no real data is needed. Metric expectations are computed by hand in comments. The committed demo file is also tested: every brief in it must pass the validator.</p>
 <h3 id="s12-3">12.3 Verified runs</h3>
@@ -353,13 +353,13 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <section>
 <h2 id="s14">14. Quality assurance and process</h2>
 <h3 id="s14-1">14.1 Evidence discipline</h3>
-<p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (14 rows at the time of writing) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. Junie has not been used so far and no document claims it.</p>
+<p>Every working step is logged in <code>docs/evidence/EVIDENCE_LOG.md</code> (15 rows at the time of writing) with what changed, what was corrected or rejected, and a screenshot path where one exists. Every commit starts with a tag naming the tool that produced it (<code>[JB:Air]</code>, <code>[JB:Junie]</code>, <code>[JB:PyCharm]</code>, <code>[Manual]</code>), enforced by a commit-msg hook; <code>scripts/check_evidence.py</code> runs before every push. One Junie session (UI unit tests, log row 15) has been run and logged; the other Junie tasks have not, and no document claims more.</p>
 <h3 id="s14-1b">14.1a JetBrains tools: status</h3>
 <table>
 <tr><th>Tool</th><th>How it is used</th><th>Evidence</th></tr>
 <tr><td>PyCharm</td><td>Project IDE; its Agents panel hosts the coding agent (Claude through JetBrains AI). The <code>.idea/</code> project files are committed.</td><td>3 PyCharm screenshots; the human&rsquo;s commit 2038a04 (log row 11)</td></tr>
 <tr><td>JetBrains Air</td><td>The agent wrote the code and documents; the human read diffs and ran every push. All of those commits are tagged <code>[JB:Air]</code>.</td><td>Log rows 2 to 14; <code>docs/evidence/COMMIT_STATS.md</code></td></tr>
-<tr><td>Junie</td><td><b>Prepared, not yet used.</b> The project rules are in <code>AGENTS.md</code> and <code>.junie/guidelines.md</code> (both read by Junie); a separate git worktree and branch (<code>junie/tasks</code>) keep Junie&rsquo;s work apart from the main agent&rsquo;s; five bounded tasks are written in <code>docs/junie/TASKS.md</code>, with ready-to-paste prompts and the review steps in <code>docs/junie/START_HERE.md</code>. Commits are tagged <code>[JB:Junie]</code> only for changes Junie really produced and a human reviewed.</td><td>None yet. This row is updated only after a logged session with screenshots.</td></tr>
+<tr><td>Junie</td><td><b>One session so far.</b> Junie (Chat in PyCharm, in a separate git worktree and branch <code>junie/tasks</code>) wrote the UI unit tests for the Canvas drawing and the formatting helpers: 22 new tests in about two minutes. A human committed them as <code>[JB:Junie]</code> (excluding a file PyCharm itself had modified), and the Air agent re-ran the tests and read them rather than trusting the summary. The project rules are in <code>AGENTS.md</code> and <code>.junie/guidelines.md</code>; four more bounded tasks are written in <code>docs/junie/TASKS.md</code> with prompts in <code>docs/junie/START_HERE.md</code> and have not been run. Junie reported using the same model name as the other agent, so this is a second tool rather than a second model.</td><td>Log row 15; two PyCharm screenshots (<code>junie-session-*.png</code>); commit 5d6a9fc</td></tr>
 </table>
 <h3 id="s14-2">14.2 Independent audit</h3>
 <p>A second agent in a fresh context, given only a checklist, recomputed OPR, OPI and RPA from the raw files with its own code (all matched), attacked the validator (it found several gaps; five were closed with tests and the rest are documented as limits), searched all git history for keys, raw data and Riot assets (none), and cloned and ran the project from scratch. The full report and the disposition of each finding are in <code>docs/AUDIT.md</code>. It was an independent <em>context</em> of the same model family, not an independent team.</p>

@@ -29,7 +29,7 @@ Timing check: the narration below is 325 words, about 2:10 at a normal speaking 
 > "The counter-play brief names its source: this one is a template with no AI, and when a model writes it, the badge says so. It can only cite rounds that were in its input. Click one and the round's positions light up on the map. A validator rejects any made-up round or number. Export gives a one-page printable briefing."
 
 **2:20 to 2:50. How it was built and checked.** Screen: PyCharm with the Agents panel, then the evidence log, then a terminal showing `pytest -q` passing.
-> "It was built inside PyCharm with a coding agent running in JetBrains Air. Every session is logged, every commit is tagged by the tool that wrote it, and a second agent audited the repo from the raw data: the metrics matched, and it found validator gaps that we then closed. 91 backend tests pass."
+> "It was built inside PyCharm with a coding agent running in JetBrains Air, and Junie wrote the interface unit tests. Every session is logged, every commit is tagged by the tool that wrote it, and a second agent audited the repo from the raw data: the metrics matched, and it found validator gaps that we then closed. 91 backend tests pass."
 
 **2:50 to 3:00. Close.** Screen: the repository page with the licence in the About box.
 > "Open source, AGPL-3.0. Limits and methodology are in the repo. Thank you."
@@ -38,4 +38,4 @@ Timing check: the narration below is 325 words, about 2:10 at a normal speaking 
 Replace the 1:50 sentence by: "this brief was written by Muse Spark from the numbers only; the badge says AI-written." Do not say this unless `make fixtures` was run with a key and the badge really shows it.
 
 ## Do not say
-That Junie was used (unless a logged Junie session exists), that a coach validated the tool, that the metrics predict anything, or that the AI wrote the demo briefs while the badge says Template.
+That Junie did more than the UI unit tests (it did one task), that a coach validated the tool, that the metrics predict anything, or that the AI wrote the demo briefs while the badge says Template.

@@ -56,4 +56,4 @@ High: pending docs and video; thin tool evidence. Medium: validator gaps (three 
 | Demo has no AI text | Confirmed, and disclosed | **Open**: needs a Muse key from the human, then `make fixtures`. |
 | Real series ids and team names in the fixture | Confirmed; aggregates only, a human decision (option A, 2026-12-09) | **Open for the human**: acceptable under the licence reading made on 2026-12-09, to be re-read before submission. |
 | Port 8000 clash; only Python 3.14 tested | Confirmed | `./demo.sh` picks a free port; README now states what was tested. |
-| Thin tool evidence, no video, no coach review | Confirmed | **Open** (human tasks). |
+| Thin tool evidence, no video, no coach review | Confirmed | **Open** (human tasks). Update after the audit: one Junie session was run and logged (evidence log row 15); the debugger, Database tool and HTTP Client screenshots are still missing. |
