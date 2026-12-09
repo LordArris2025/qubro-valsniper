@@ -72,7 +72,7 @@ def _plan(p: DossierInput) -> list[str]:
                 )
             elif ac.n >= MIN_POSITIONS:
                 line += (
-                    f" That is {gap}, more than for about nine in ten Operator players in this "
+                    f" That is {gap}, more than for most Operator players in this "
                     "data: a distinct habit."
                 )
             else:

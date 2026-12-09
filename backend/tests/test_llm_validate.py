@@ -90,7 +90,9 @@ def test_number_must_sit_next_to_the_metric_it_belongs_to() -> None:
     # Real failure from the live model: AC (91% here) described as "accuracy".
     bad = good(tendency_headline="The player converted at 91% accuracy.")
     r = validate_brief(bad, make_payload())
-    assert not r.ok and "not attached to the metric" in r.errors[0]
+    assert (
+        not r.ok and "91" in r.errors[0]
+    )  # a percentage must be a metric value in a sentence naming it
     ok = good(tendency_headline="The top 3 cells hold 91% of the Operator positions.")
     assert validate_brief(ok, make_payload()).ok
     assert validate_brief(good(tendency_headline="Seen in 4 rounds."), make_payload()).ok
@@ -100,3 +102,44 @@ def test_number_must_sit_next_to_the_metric_it_belongs_to() -> None:
     assert validate_brief(
         good(tendency_headline="OPR is 80% of eligible rounds."), make_payload()
     ).ok
+
+
+# Cases found by the independent audit (docs/AUDIT.md): each used to pass the validator.
+def test_percentage_that_only_equals_a_count_is_rejected() -> None:
+    # 11 is the Anchor n in this payload but not any metric value: "11%" must not pass as OPR.
+    r = validate_brief(good(tendency_headline="OPR is 11% of eligible rounds."), make_payload())
+    assert not r.ok and "percentage is not a metric value" in r.errors[0]
+    assert validate_brief(
+        good(tendency_headline="Seen over 11 positions."), make_payload()
+    ).ok  # a plain count is fine
+
+
+def test_spelled_out_numbers_and_the_word_percent_are_rejected() -> None:
+    for text in (
+        "Seventy-three percent of rounds.",
+        "Eight rounds were won.",
+        "Hundreds of rounds.",
+    ):
+        assert not validate_brief(good(tendency_headline=text), make_payload()).ok, text
+    assert validate_brief(good(tendency_headline="Two rounds were seen."), make_payload()).ok
+
+
+def test_a_value_cannot_hide_in_another_metrics_sentence() -> None:
+    # 50% is the Re-peek value; "opening duel" is an OPI phrase and must not vouch for it
+    bad = validate_brief(good(tendency_headline="The opening duel rate is 50%."), make_payload())
+    assert not bad.ok
+    assert validate_brief(
+        good(tendency_headline="Re-peek: 50% of duels ended in a second engagement."),
+        make_payload(),
+    ).ok
+
+
+def test_a_brief_must_cite_evidence_when_the_input_has_some() -> None:
+    r = validate_brief(good(cited_rounds=[], map_hotspots=[]), make_payload())
+    assert not r.ok and "cites no evidence" in r.errors[0]
+
+
+def test_inconsistent_input_confidence_is_rejected() -> None:
+    p = make_payload("high", n=2)  # 2 Operator rounds can never be high confidence
+    r = validate_brief(good(confidence_level="high"), p)
+    assert not r.ok and any("inconsistent" in e for e in r.errors)

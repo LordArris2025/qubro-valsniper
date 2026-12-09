@@ -138,5 +138,5 @@ def test_anchor_line_wording_for_each_excess_band() -> None:
     assert "no more concentrated than usual" in line(-0.03)
     assert "4 points above" in line(0.04) and "within the range typical" in line(0.04)
     assert "13 points above" in line(0.13) and "within the range typical" in line(0.13)  # boundary
-    assert "nine in ten" in line(0.14) and "distinct habit" in line(0.14)
+    assert "more than for most Operator players" in line(0.14) and "distinct habit" in line(0.14)
     assert "too little to call a personal habit" in line(0.14, n=14)

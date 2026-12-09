@@ -12,8 +12,8 @@ import re
 from dataclasses import dataclass, field
 
 from valsniper.llm.schema import CoachingBrief, DossierInput
+from valsniper.metrics.common import confidence
 
-NUMBER_RE = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?")
 HOTSPOT_TOL = 0.02
 SMALL_INTS = {
     1.0,
@@ -55,7 +55,7 @@ def allowed_numbers(p: DossierInput) -> list[float]:
 
 KEYWORDS: dict[str, tuple[str, ...]] = {
     "OPR": ("opr", "presence", "eligible", "operator round"),
-    "OPI": ("opi", "opening", "pick", "first kill", "duel"),
+    "OPI": ("opi", "opening", "pick", "first kill"),
     "AC": (
         "anchor",
         "concentrat",
@@ -69,9 +69,18 @@ KEYWORDS: dict[str, tuple[str, ...]] = {
         "baseline",
     ),
     "UDV": ("udv", "utility", "flash", "smoke", "disrupt"),
-    "RPA": ("re-peek", "repeek", "peek", "second", "engagement", "duel", "exposure"),
+    "RPA": ("re-peek", "repeek", "peek", "engagement", "exposure"),
     "TIMING": ("second", "timing", "contact", "window"),
-}
+}  # a keyword belongs to one metric only, so a value cannot be hidden in another metric's sentence
+
+# Spelled-out numbers above three (and the word "percent") are not checked, so they are refused.
+WORD_RE = re.compile(
+    r"\b(four|five|six|seven|eight|nine|ten|eleven|twelve|thirteen|fourteen|fifteen|sixteen|"
+    r"seventeen|eighteen|nineteen|twenty|thirty|forty|fifty|sixty|seventy|eighty|ninety|"
+    r"hundreds?|thousands?|percent)\b",
+    re.IGNORECASE,
+)
+TOKEN_RE = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(\s*%)?")
 
 
 def numbers_by_label(p: DossierInput) -> dict[str, list[float]]:
@@ -96,13 +105,22 @@ def numbers_by_label(p: DossierInput) -> dict[str, list[float]]:
     return out
 
 
-def _context_ok(text_number: str, sentence: str, labels: dict[str, list[float]]) -> bool:
-    """A number tied to a metric must sit in a sentence that names that metric (or is a count)."""
+def _context_ok(
+    text_number: str, sentence: str, labels: dict[str, list[float]], is_percent: bool = False
+) -> bool:
+    """A number tied to a metric must sit in a sentence that names that metric.
+
+    A plain count (n, a number of duels) may appear anywhere; a percentage must be a metric value.
+    """
     x = float(text_number)
     decimals = len(text_number.split(".")[1]) if "." in text_number else 0
     tol = 0.5 * 10**-decimals + 1e-9
     matched = [k for k, vals in labels.items() if any(abs(x - a) <= tol for a in vals)]
-    if not matched or "COUNT" in matched:
+    if is_percent:
+        matched = [k for k in matched if k != "COUNT"]
+        if not matched:
+            return False
+    elif not matched or "COUNT" in matched:
         return True
     low = sentence.lower()
     return any(kw in low for k in matched for kw in KEYWORDS.get(k, ()))
@@ -155,15 +173,30 @@ def validate_brief(brief: CoachingBrief, payload: DossierInput) -> ValidationRes
     allowed = allowed_numbers(payload)
     labels = numbers_by_label(payload)
     for where, text in _texts(brief):
+        for word in WORD_RE.findall(text):
+            res.errors.append(
+                f"{where}: spelled-out number or 'percent' ({word}); write digits and %"
+            )
         for sentence in re.split(r"(?<=[.!?])\s+", text):
-            for m in NUMBER_RE.findall(sentence):
-                if not _number_ok(m, allowed):
-                    res.errors.append(f"{where}: number {m} is not in the input")
-                elif float(m) not in SMALL_INTS and not _context_ok(m, sentence, labels):
-                    res.errors.append(
-                        f"{where}: number {m} is not attached to the metric it belongs to"
+            for m in TOKEN_RE.finditer(sentence):
+                num, pct = m.group(0).rstrip("% \t"), m.group(1) is not None
+                if not _number_ok(num, allowed):
+                    res.errors.append(f"{where}: number {num} is not in the input")
+                elif float(num) not in SMALL_INTS and not _context_ok(num, sentence, labels, pct):
+                    kind = (
+                        "percentage is not a metric value"
+                        if pct
+                        else "number is not attached to the metric it belongs to"
                     )
+                    res.errors.append(f"{where}: {num} {kind}")
 
+    if known and not cited:
+        res.errors.append("the brief cites no evidence round although the input has evidence")
+    expected = confidence(payload.operator_rounds).lower()
+    if payload.confidence != expected:
+        res.errors.append(
+            f"input is inconsistent: confidence {payload.confidence} but {payload.operator_rounds} Operator rounds means {expected}"
+        )
     if brief.confidence_level != payload.confidence:
         res.forced.append(f"confidence_level {brief.confidence_level} -> {payload.confidence}")
         res.brief.confidence_level = payload.confidence
