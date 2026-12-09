@@ -357,7 +357,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <h3 id="s14-1b">14.1a JetBrains tools: status</h3>
 <table>
 <tr><th>Tool</th><th>How it is used</th><th>Evidence</th></tr>
-<tr><td>PyCharm</td><td>Project IDE; its Agents panel hosts the coding agent (Claude through JetBrains AI). The `.idea/` project files are committed.</td><td>3 PyCharm screenshots; the human&rsquo;s commit 2038a04 (log row 11)</td></tr>
+<tr><td>PyCharm</td><td>Project IDE; its Agents panel hosts the coding agent (Claude through JetBrains AI). The <code>.idea/</code> project files are committed.</td><td>3 PyCharm screenshots; the human&rsquo;s commit 2038a04 (log row 11)</td></tr>
 <tr><td>JetBrains Air</td><td>The agent wrote the code and documents; the human read diffs and ran every push. All of those commits are tagged <code>[JB:Air]</code>.</td><td>Log rows 2 to 14; <code>docs/evidence/COMMIT_STATS.md</code></td></tr>
 <tr><td>Junie</td><td><b>Prepared, not yet used.</b> The project rules are in <code>AGENTS.md</code> and <code>.junie/guidelines.md</code> (both read by Junie); a separate git worktree and branch (<code>junie/tasks</code>) keep Junie&rsquo;s work apart from the main agent&rsquo;s; five bounded tasks are written in <code>docs/junie/TASKS.md</code>, with ready-to-paste prompts and the review steps in <code>docs/junie/START_HERE.md</code>. Commits are tagged <code>[JB:Junie]</code> only for changes Junie really produced and a human reviewed.</td><td>None yet. This row is updated only after a logged session with screenshots.</td></tr>
 </table>
