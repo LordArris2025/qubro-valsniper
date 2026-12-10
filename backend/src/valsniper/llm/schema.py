@@ -12,7 +12,7 @@ from typing import Literal
 import orjson
 from pydantic import BaseModel, ConfigDict, Field
 
-PROMPT_VERSION = "3"
+PROMPT_VERSION = "5"
 Side = Literal["attacker", "defender", "both"]
 Level = Literal["high", "medium", "low"]
 

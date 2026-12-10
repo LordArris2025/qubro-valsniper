@@ -243,7 +243,7 @@ def fig_ai_flow() -> str:
     s = Svg(820, 430)
     # row 1: cache
     s.text(10, 20, "1  Cache", 12, "start", "#5b3fa4", "700")
-    s.box(10, 30, 230, 56, "cache.get(payload)", ["key: player, map, side,", "dataset hash, prompt v3"], "ai", 12)
+    s.box(10, 30, 230, 56, "cache.get(payload)", ["key: player, map, side,", "dataset hash, prompt v5"], "ai", 12)
     s.arrow(240, 58, 290, 58)
     s.diamond(360, 58, 130, 70, "hit and\nvalidates?")
     s.arrow(425, 58, 560, 58, "yes")

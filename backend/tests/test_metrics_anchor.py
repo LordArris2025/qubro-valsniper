@@ -53,3 +53,36 @@ def test_ac_no_points_and_unusable_maps(con) -> None:  # type: ignore[no-untyped
     assert r.value is None and r.details["reason"] == "map bounds unavailable"
     add_game(con, "G8", 8, map_="summit")
     assert anchor_concentration(con, "p1", "summit").value is None
+
+
+class _Reordered:
+    """A connection whose query results come back in another row order (as DuckDB may do)."""
+
+    def __init__(self, con, shift: int, reverse: bool) -> None:  # type: ignore[no-untyped-def]
+        self._con, self._shift, self._reverse = con, shift, reverse
+
+    def execute(self, *args, **kwargs):  # type: ignore[no-untyped-def]
+        outer, result = self, self._con.execute(*args, **kwargs)
+
+        class _Result:
+            def fetchall(self):  # type: ignore[no-untyped-def]
+                rows = list(result.fetchall())
+                rows = rows[outer._shift :] + rows[: outer._shift]
+                return rows[::-1] if outer._reverse else rows
+
+            def __getattr__(self, name):  # type: ignore[no-untyped-def]
+                return getattr(result, name)
+
+        return _Result()
+
+    def __getattr__(self, name):  # type: ignore[no-untyped-def]
+        return getattr(self._con, name)
+
+
+def test_ac_baseline_does_not_depend_on_sql_row_order(con) -> None:  # type: ignore[no-untyped-def]
+    """Found on real data: unordered SQL rows changed map_baseline and so the dataset hash."""
+    base = anchor_concentration(con, "p1", "m1", "attacker")
+    for shift, reverse in [(0, True), (3, False), (7, True), (11, False)]:
+        r = anchor_concentration(_Reordered(con, shift, reverse), "p1", "m1", "attacker")
+        assert r.details["map_baseline"] == base.details["map_baseline"]
+        assert r.value == base.value and r.evidence == base.evidence

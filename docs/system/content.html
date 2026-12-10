@@ -26,9 +26,9 @@
 <tr><th>Capability</th><th>Where implemented</th><th>Verified by</th></tr>
 <tr><td>Stream and validate <code>.jsonl.zst</code> series files</td><td><code>ingest/parser.py</code>, <code>schema.py</code></td><td>7 parser tests; all 857 series, 0 bad lines</td></tr>
 <tr><td>Turn the event stream into round-level tables</td><td><code>ingest/extract.py</code>, <code>loader.py</code></td><td>12 extraction and loader tests; row counts agree with an independent survey of the raw feed</td></tr>
-<tr><td>Five metrics</td><td><code>metrics/*.py</code></td><td>12 metric tests with hand-computed values; independent recomputation by a second agent</td></tr>
+<tr><td>Five metrics</td><td><code>metrics/*.py</code></td><td>13 metric tests with hand-computed values; independent recomputation by a second agent</td></tr>
 <tr><td>Spatial transform and grid bins</td><td><code>spatial/*.py</code></td><td>8 tests; experiment in <code>docs/SPATIAL.md</code></td></tr>
-<tr><td>Grounded brief (cache, live model, template)</td><td><code>llm/*.py</code></td><td>39 tests; live calls against the real model during development</td></tr>
+<tr><td>Grounded brief (cache, live model, template)</td><td><code>llm/*.py</code></td><td>46 tests; live calls against the real model during development and one regeneration of the demo fixture (10 of 18 briefs AI-written)</td></tr>
 <tr><td>HTTP API</td><td><code>api/*.py</code></td><td>10 API and factory tests</td></tr>
 <tr><td>Workbench UI</td><td><code>frontend/src</code></td><td>24 unit tests, 5 browser tests</td></tr>
 <tr><td>One-command demo</td><td><code>demo.sh</code>, <code>Makefile</code></td><td>Fresh-clone runs by the author and by the independent auditor</td></tr>
@@ -53,7 +53,7 @@
              muse_spark.py template.py validate.py                grounded briefs
   api/       app.py main.py models.py sources.py                  FastAPI service
   synthetic.py                                                    GRID-shaped test data
-backend/tests/        91 tests          backend/http/   PyCharm HTTP Client requests
+backend/tests/        99 tests          backend/http/   PyCharm HTTP Client requests
 frontend/src/         React app         frontend/tests/ unit + browser tests
 fixtures/llm_cache/   demo.sqlite       committed aggregate demo data
 scripts/              inspect_grid.py, build_fixture_cache.py, ...   tooling
@@ -322,8 +322,8 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <table>
 <tr><th>Area</th><th>File(s)</th><th>Tests</th></tr>
 <tr><td>Parser, extraction, loader, CLI</td><td>test_parser, test_extract, test_loader, test_cli</td><td>7, 6, 6, 3</td></tr>
-<tr><td>Spatial and metrics</td><td>test_spatial, test_metrics_opr_opi, test_metrics_anchor, test_metrics_udv_repeek</td><td>8, 6, 3, 3</td></tr>
-<tr><td>AI layer</td><td>test_llm_validate, test_llm_chain, test_llm_muse, test_llm_dossier</td><td>18, 10, 10, 1</td></tr>
+<tr><td>Spatial and metrics</td><td>test_spatial, test_metrics_opr_opi, test_metrics_anchor, test_metrics_udv_repeek</td><td>8, 6, 4, 3</td></tr>
+<tr><td>AI layer</td><td>test_llm_validate, test_llm_chain, test_llm_muse, test_llm_dossier</td><td>25, 10, 10, 1</td></tr>
 <tr><td>API and factory</td><td>test_api, test_main</td><td>7, 3</td></tr>
 <tr><td>Frontend</td><td>Vitest (format 12, draw 12); Playwright smoke and layout</td><td>24; 2 + 3</td></tr>
 </table>
@@ -379,7 +379,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <li><b>Estimated metrics:</b> OPR eligibility and UDV; Re-Peek is damage-based. No coach has reviewed the definitions or the interface.</li>
 <li><b>Weak anchor signal:</b> Anchor Concentration is a few points above the map norm and not stable between halves of a player&rsquo;s data.</li>
 <li><b>Data gaps:</b> skipped retraction events, unexplained repeated victims, one unsupported map, inferred Operator origin, event-snapshot positions (some positions may lag).</li>
-<li><b>AI layer:</b> the validator is not a truth check; the committed demo briefs are template text; the live path was exercised in development with a small number of calls.</li>
+<li><b>AI layer:</b> the validator is not a truth check; in the committed demo 10 of 18 briefs are AI-written (Muse Spark 1.3) and 8 are template text; reading the briefs after each regeneration found errors the validator had passed, so the validator is a floor, not a guarantee.</li>
 <li><b>Demo scope:</b> three players, four maps, no hosted instance.</li>
 <li><b>Environment:</b> only one Python and one Node version were tested.</li>
 </ul>

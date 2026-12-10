@@ -66,7 +66,8 @@ def anchor_concentration(
             kept.append(p)
             ev_rows.append((s, g, r))
             kept_ev.append(Evidence(str(s), int(g), int(r)))
-    pool = [p for *_, x, y in pool_rows if (p := bounds.to_unit(x, y)) is not None]
+    # sorted: the SQL has no ORDER BY, and the baseline samples by index, so row order leaked in
+    pool = sorted(p for *_, x, y in pool_rows if (p := bounds.to_unit(x, y)) is not None)
     n = len(kept)
     value = top_k_share(kept, ANCHOR_GRID)
     baseline = baseline_top_k_share(pool, n, ANCHOR_GRID) if n else None

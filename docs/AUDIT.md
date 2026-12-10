@@ -53,7 +53,7 @@ High: pending docs and video; thin tool evidence. Medium: validator gaps (three 
 | Test counts in the log | Confirmed by `pytest --collect-only` | **Corrected** in `EVIDENCE_LOG.md` (rows 4, 5, 7), marked as corrected after the audit. |
 | `[JB:PyCharm]` commit without a log row | Confirmed | Row added (the human's `git add .idea` commit from the PyCharm terminal). |
 | README line 6 "build in progress" | Confirmed | Updated. |
-| Demo has no AI text | Confirmed, and disclosed | **Open**: needs a Muse key from the human, then `make fixtures`. |
+| Demo has no AI text | Confirmed, and disclosed | Was open at the audit. **Update 2026-12-10:** the fixture was regenerated with a key; 10 of 18 briefs are AI-written and 8 are template text (evidence rows 22 to 26). |
 | Real series ids and team names in the fixture | Confirmed; aggregates only, a human decision (option A, 2026-12-09) | **Open for the human**: acceptable under the licence reading made on 2026-12-09, to be re-read before submission. |
 | Port 8000 clash; only Python 3.14 tested | Confirmed | `./demo.sh` picks a free port; README now states what was tested. |
 | Thin tool evidence, no video, no coach review | Confirmed | **Open** (human tasks). Update after the audit: one Junie session was run and logged (evidence log row 15); the debugger, Database tool and HTTP Client screenshots are still missing. |

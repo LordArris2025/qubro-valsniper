@@ -109,7 +109,7 @@ function shot(s, path, x, y, w, ratio, cap) {
     "A one-page printable briefing",
   ], { x: 0.75, y: 1.75, w: 4.6, h: 4.9, fontSize: 17 });
   shot(s, "docs/submission/media/01-overview.png", 5.65, 1.55, 7.2, 1.5, "The offline demo: one player on one map, with the five metrics and the brief.");
-  s.addNotes("This is the workbench. Pick a player, a map and a side. The glow is where this player's Operator kills and deaths happen, the numbered rings are the three busiest cells, and the cards on the right are the five metrics with their sample size and confidence. The brief at the bottom names its source: in this demo it is a template with no AI.");
+  s.addNotes("This is the workbench. Pick a player, a map and a side. The glow is where this player's Operator kills and deaths happen, the numbered rings are the three busiest cells, and the cards on the right are the five metrics with their sample size and confidence. The brief at the bottom names its source in a badge. Of the 18 demo briefs, 10 are written by Muse Spark 1.3 and 8 are template text; the badge says which.");
 }
 
 // 4 ---------------------------------------------------------------- how it works (native shapes)
@@ -180,8 +180,8 @@ function shot(s, path, x, y, w, ratio, cap) {
     "Cache, live Muse Spark, then a deterministic template: works with no key",
     "The brief always shows whether it is template text or AI-written",
   ], { x: 8.2, y: 1.6, w: 4.6, h: 4.2, fontSize: 15 });
-  s.addText("Live model calls were run during development; the committed demo briefs are template text, and the badge says so.", { x: 0.75, y: 5.6, w: 11.8, h: 0.8, fontFace: F, fontSize: 15, color: C.amber, margin: 0, valign: "top" });
-  s.addNotes("The provider chain tries the cache, then the live model if a key is set, then the template. Every brief, whatever its source, must pass the validator. A real model once called an Anchor value accuracy; that case, and the gaps an independent audit found, are now covered by tests. In this demo the briefs are template text, and the badge in the app says so.");
+  s.addText("The committed demo holds 18 briefs: 10 written by Muse Spark 1.3 and checked by the validator, 8 template text. The badge on each brief says which.", { x: 0.75, y: 5.6, w: 11.8, h: 0.8, fontFace: F, fontSize: 15, color: C.amber, margin: 0, valign: "top" });
+  s.addNotes("The provider chain tries the cache, then the live model if a key is set, then the template. Every brief, whatever its source, must pass the validator. A real model once called an Anchor value accuracy; that case, and the gaps an independent audit found, are now covered by tests. In this demo 10 of the 18 briefs are AI-written and 8 are template text, and the badge in the app says which. Reading the AI-written briefs found errors that the validator had passed, and each one became a new rule.");
 }
 
 // 8 ---------------------------------------------------------------- honest findings
@@ -197,7 +197,7 @@ function shot(s, path, x, y, w, ratio, cap) {
 // 9 ---------------------------------------------------------------- quality
 {
   const s = slide("How we checked it", "Verification");
-  const big = [["91", "backend tests"], ["24", "UI unit tests"], ["5", "browser tests"], ["3", "metrics recomputed independently"]];
+  const big = [["99", "backend tests"], ["24", "UI unit tests"], ["5", "browser tests"], ["3", "metrics recomputed independently"]];
   big.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     s.addShape(pptx.ShapeType.roundRect, { x, y: 1.6, w: 2.9, h: 1.7, rectRadius: 0.1, fill: { color: C.panel }, line: { color: C.line, width: 1 } });
@@ -253,8 +253,8 @@ function shot(s, path, x, y, w, ratio, cap) {
 // 12 --------------------------------------------------------------- limits and next
 {
   const s = slide("Limits and next steps", "Honest status");
-  card(s, 0.6, 1.6, 6.0, 4.9, "Limits", "Two metrics are estimates\nNo coach has reviewed the metrics or the interface\nThe demo has three players on four maps\nThe committed demo briefs are template text\nThe validator checks numbers and citations, not every sentence\nTested on one Python and one Node version", C.rose, 18);
-  card(s, 6.8, 1.6, 6.0, 4.9, "Next", "A coach review, recorded in the evidence log\nAI-written demo briefs, reviewed before committing\nIndependent recomputation of Anchor and Utility\nHandle retraction events; add shooter positions\nA hosted demo and a CI workflow", C.teal, 18);
+  card(s, 0.6, 1.6, 6.0, 4.9, "Limits", "Two metrics are estimates\nNo coach has reviewed the metrics or the interface\nThe demo has three players on four maps\nOf 18 demo briefs, 10 are AI-written and 8 template\nThe validator checks numbers and citations, not every sentence\nTested on one Python and one Node version", C.rose, 18);
+  card(s, 6.8, 1.6, 6.0, 4.9, "Next", "A coach review, recorded in the evidence log\nRequire a caveat in every brief with a small sample\nIndependent recomputation of Anchor and Utility\nHandle retraction events; add shooter positions\nA hosted demo and a CI workflow", C.teal, 18);
   s.addNotes("These limits are also written in the methodology document. The most valuable next step is a coach reviewing the metrics and the interface, because the definitions are ours and have not been validated by someone who scouts for a living.");
 }
 

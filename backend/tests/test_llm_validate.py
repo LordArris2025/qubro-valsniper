@@ -64,7 +64,11 @@ def test_confidence_is_forced_to_follow_n() -> None:
 
 def test_timing_window_must_be_the_input_value_or_null() -> None:
     assert not validate_brief(good(timing_window_sec=30.0), make_payload()).ok
-    assert validate_brief(good(timing_window_sec=None), make_payload()).ok
+    # prompt v4: a brief may not drop a timing window the input has (a live brief did)
+    r = validate_brief(good(timing_window_sec=None), make_payload())
+    assert not r.ok and "timing_window_sec is null" in r.errors[0]
+    no_timing = make_payload().model_copy(update={"timing_window_sec": None}).with_hash()
+    assert validate_brief(good(timing_window_sec=None), no_timing).ok
 
 
 def test_low_confidence_requires_a_caveat() -> None:
@@ -136,10 +140,83 @@ def test_a_value_cannot_hide_in_another_metrics_sentence() -> None:
 
 def test_a_brief_must_cite_evidence_when_the_input_has_some() -> None:
     r = validate_brief(good(cited_rounds=[], map_hotspots=[]), make_payload())
-    assert not r.ok and "cites no evidence" in r.errors[0]
+    assert not r.ok and any("cites no evidence" in e for e in r.errors)
 
 
 def test_inconsistent_input_confidence_is_rejected() -> None:
     p = make_payload("high", n=2)  # 2 Operator rounds can never be high confidence
     r = validate_brief(good(confidence_level="high"), p)
     assert not r.ok and any("inconsistent" in e for e in r.errors)
+
+
+# Cases found by reading 15 real model briefs (evidence log row 22): each passed the old validator.
+def test_opi_is_an_index_and_never_written_as_a_percentage() -> None:
+    # Real failures: "wins 64% of opening duels" for OPI +0.636 and "83% success" for +0.833.
+    for text in ("Wins 33% of opening duels.", "Opening impact of 33%.", "Opening pick is 33%."):
+        r = validate_brief(good(tendency_headline=text), make_payload())
+        assert not r.ok and "percentage is not a metric value" in r.errors[0], text
+    for text in ("Opening pick index +0.33.", "Opening duels: 2 first kills against 1 first death."):
+        assert validate_brief(good(tendency_headline=text), make_payload()).ok, text
+    # the share of rounds with an opening duel is a real percentage (0.75 here)
+    assert validate_brief(
+        good(tendency_headline="An opening duel occurs in 75% of rounds."), make_payload()
+    ).ok
+
+
+def test_compass_words_and_site_names_are_rejected() -> None:
+    # Real failures: "Northern hold", "south position", "the eastern hotspot".
+    for label in ("Northern hold", "Central anchor", "Primary south position", "A site hold"):
+        h = HotspotOut(x=0.5 / 12, y=0.5 / 12, label=label, evidence=[])
+        assert not validate_brief(good(map_hotspots=[h]), make_payload()).ok, label
+    bad = good(counter_utility_plan=["Clear the eastern hotspot: UDV is 0.38 over 8 deaths."])
+    assert not validate_brief(bad, make_payload()).ok
+    h = HotspotOut(x=0.5 / 12, y=0.5 / 12, label="Hotspot 1", evidence=R[:2])
+    assert validate_brief(good(map_hotspots=[h]), make_payload()).ok
+
+
+def test_an_empty_plan_is_rejected_when_there_are_rounds() -> None:
+    r = validate_brief(good(counter_utility_plan=[]), make_payload())
+    assert not r.ok and "counter_utility_plan is empty" in r.errors[0]
+
+
+def test_a_count_must_be_a_whole_number() -> None:
+    # Real failures: "Across 60.00 Operator rounds", "83.00 Operator rounds".
+    bad = validate_brief(good(tendency_headline="Across 4.00 Operator rounds."), make_payload())
+    assert not bad.ok and "whole number" in bad.errors[0]
+    assert validate_brief(good(tendency_headline="Across 4 Operator rounds."), make_payload()).ok
+
+
+def test_a_hotspot_share_is_not_called_a_share_of_kills() -> None:
+    # Real failure: "23% of Operator kills come from the primary hotspot" (it counts deaths too).
+    bad = good(tendency_headline="The top 3 cells hold 91% of Operator kills.")
+    r = validate_brief(bad, make_payload())
+    assert not r.ok and "kill AND death" in r.errors[0]
+    ok = good(tendency_headline="The top 3 cells hold 91% of Operator kill and death positions.")
+    assert validate_brief(ok, make_payload()).ok
+
+
+# Cases found by reading 13 real briefs of the prompt-v4 fixture (evidence log row 25).
+def test_words_the_data_cannot_support_are_rejected() -> None:
+    # Real failures: "buys the Operator" (GRID has no purchase events), "arrives late" (no round
+    # length baseline), "the preferred setup" (no such data), "the listed positions" (nothing listed).
+    for text in (
+        "The player buys the Operator in 49% of eligible rounds.",
+        "First Operator damage arrives late in the round.",
+        "Deny the preferred setup before 14.2 seconds.",
+        "Smoke the listed positions.",
+        "The average time of first damage is 14.2 seconds.",
+    ):
+        r = validate_brief(good(tendency_headline=text), make_payload())
+        assert not r.ok and "not supported by the data" in r.errors[0], text
+    ok = "Holds an Operator in 4 rounds; the median time of first damage is 14.2 seconds."
+    assert validate_brief(good(tendency_headline=ok), make_payload()).ok
+
+
+def test_empty_hotspot_list_is_rejected_when_the_input_has_hotspots() -> None:
+    # Real failure: 3 briefs returned no hotspots but wrote "Hotspot 1 holds 12%".
+    p = make_payload()
+    assert p.hotspots
+    r = validate_brief(good(map_hotspots=[]), p)
+    assert not r.ok and "map_hotspots is empty" in r.errors[0]
+    no_hot = p.model_copy(update={"hotspots": []}).with_hash()
+    assert validate_brief(good(map_hotspots=[]), no_hot).ok

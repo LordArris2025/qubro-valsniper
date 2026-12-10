@@ -10,7 +10,7 @@
 
 **Who it is for:** a Cloud9 VALORANT or Game Changers coach preparing against an opposing Operator player.
 **Problem:** hours of VOD review to learn where the sniper anchors, when they buy the Operator and what disrupts them.
-**What a coach gets:** a per-player, per-map dossier with five defined metrics, a minimap of anchor positions, evidence rounds to open, and an AI-written counter-play brief that can only cite those rounds.
+**What a coach gets:** a per-player, per-map dossier with five defined metrics, a minimap of anchor positions, evidence rounds to open, and a counter-play brief that can only cite those rounds (written by Muse Spark 1.3 for 10 of the 18 demo profiles, template text for the other 8; the badge says which).
 
 ## 30-second way to try it
 ```

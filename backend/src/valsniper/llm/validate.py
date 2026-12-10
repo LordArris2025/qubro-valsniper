@@ -2,7 +2,10 @@
 
 Rejects: a cited round or hotspot that is not in the input, a timing window that is not the
 input's, a number in the text that is not in the input or that sits in a sentence which does not
-name the metric it belongs to (a real model called Anchor Concentration "accuracy"), a Low-confidence brief with no caveat.
+name the metric it belongs to (a real model called Anchor Concentration "accuracy"), OPI written
+as a percentage (it is a net index), a whole count written with decimals, hotspot shares called
+"kills" (they count kills and deaths), compass words, an empty plan, a missing timing window when the
+input has one, a Low-confidence brief with no caveat.
 Forces: ``confidence_level`` to follow n (>= 15 high, 8 to 14 medium, below 8 low).
 """
 
@@ -81,6 +84,18 @@ WORD_RE = re.compile(
     re.IGNORECASE,
 )
 TOKEN_RE = re.compile(r"(?<![\w.])-?\d+(?:\.\d+)?(\s*%)?")
+# The coordinates have no known orientation, so compass words and site names are invented.
+COMPASS_RE = re.compile(
+    r"\b(north|south|east|west)(ern|wards?)?\b|\b(central|centre|center)\b|\b[abc][- ]site\b",
+    re.IGNORECASE,
+)
+# Words that state something the data cannot show: GRID has no purchase events, no round-length
+# baseline ("late"), no setup preference, and the brief lists hotspots by number, not as "listed".
+UNSUPPORTED_RE = re.compile(
+    r"\b(buys?|bought|buying|purchases|late|early|listed|preferred|average)\b", re.IGNORECASE
+)
+KILLS_RE = re.compile(r"\bkills?\b", re.IGNORECASE)
+DEATHS_RE = re.compile(r"death|position", re.IGNORECASE)
 
 
 def numbers_by_label(p: DossierInput) -> dict[str, list[float]]:
@@ -93,7 +108,9 @@ def numbers_by_label(p: DossierInput) -> dict[str, list[float]]:
         out["COUNT"].append(float(m.n))
         label = m.name
         if m.value is not None:
-            out[label] += [m.value, m.value * 100, abs(m.value), abs(m.value) * 100]
+            out[label] += [m.value, abs(m.value)]
+            if label != "OPI":  # OPI is a net index from -1 to +1, not a share: never "14%"
+                out[label] += [m.value * 100, abs(m.value) * 100]
         for v in m.details.values():
             if isinstance(v, int | float) and not isinstance(v, bool):
                 (out["COUNT"] if isinstance(v, int) and v > 1 else out[label]).extend(
@@ -124,6 +141,14 @@ def _context_ok(
         return True
     low = sentence.lower()
     return any(kw in low for k in matched for kw in KEYWORDS.get(k, ()))
+
+
+def _labels_of(text_number: str, labels: dict[str, list[float]]) -> list[str]:
+    """The labels (metrics or COUNT) whose allowed numbers equal this written number."""
+    x = float(text_number)
+    decimals = len(text_number.split(".")[1]) if "." in text_number else 0
+    tol = 0.5 * 10**-decimals + 1e-9
+    return [k for k, vals in labels.items() if any(abs(x - a) <= tol for a in vals)]
 
 
 def _number_ok(text_number: str, allowed: list[float]) -> bool:
@@ -163,6 +188,12 @@ def validate_brief(brief: CoachingBrief, payload: DossierInput) -> ValidationRes
             res.errors.append(f"map_hotspots[{i}] ({h.x:.2f}, {h.y:.2f}) is not an input hotspot")
 
     tw = brief.timing_window_sec
+    if tw is None and payload.timing_window_sec is not None:
+        res.errors.append(f"timing_window_sec is null but the input has {payload.timing_window_sec}")
+    if payload.hotspots and not brief.map_hotspots:
+        res.errors.append("map_hotspots is empty although the input has hotspots")
+    if payload.operator_rounds > 0 and not brief.counter_utility_plan:
+        res.errors.append("counter_utility_plan is empty")
     if tw is not None and (
         payload.timing_window_sec is None or abs(tw - payload.timing_window_sec) > 0.05
     ):
@@ -177,6 +208,10 @@ def validate_brief(brief: CoachingBrief, payload: DossierInput) -> ValidationRes
             res.errors.append(
                 f"{where}: spelled-out number or 'percent' ({word}); write digits and %"
             )
+        for word in UNSUPPORTED_RE.finditer(text):
+            res.errors.append(f"{where}: '{word.group(0)}' is not supported by the data")
+        for word in COMPASS_RE.finditer(text):
+            res.errors.append(f"{where}: '{word.group(0)}' is invented; the map has no orientation")
         for sentence in re.split(r"(?<=[.!?])\s+", text):
             for m in TOKEN_RE.finditer(sentence):
                 num, pct = m.group(0).rstrip("% \t"), m.group(1) is not None
@@ -189,6 +224,18 @@ def validate_brief(brief: CoachingBrief, payload: DossierInput) -> ValidationRes
                         else "number is not attached to the metric it belongs to"
                     )
                     res.errors.append(f"{where}: {num} {kind}")
+                elif "." in num and not pct and _labels_of(num, labels) == ["COUNT"]:
+                    res.errors.append(f"{where}: {num} is a count; write a whole number")
+                elif (
+                    pct
+                    and "AC" in _labels_of(num, labels)
+                    and KILLS_RE.search(sentence)
+                    and not DEATHS_RE.search(sentence)
+                ):
+                    res.errors.append(
+                        f"{where}: {num}% counts Operator kill AND death positions; "
+                        "say positions or kills and deaths"
+                    )
 
     if known and not cited:
         res.errors.append("the brief cites no evidence round although the input has evidence")

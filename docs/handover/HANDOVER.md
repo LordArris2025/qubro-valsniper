@@ -11,7 +11,7 @@ Repository (public, AGPL-3.0): `github.com/LordArris2025/qubro-valsniper`. Local
 ```bash
 cd /Users/zlourdautumm/Desktop/UltraProject2027_linux/qubro-valsniper
 git status -sb && git log --oneline -5
-.venv/bin/python -m pytest -q                       # expect 91 passed
+.venv/bin/python -m pytest -q                       # expected 91 passed when this was written; 99 since 2026-12-10 (see EVIDENCE_LOG rows 22 to 26)
 (cd frontend && npm test && npm run build && npx playwright test)   # expect 24 unit, 5 browser
 python3 scripts/check_evidence.py                   # expect "No failures"
 ./demo.sh --no-open --port 8199                     # then GET http://127.0.0.1:8199/api/status
@@ -30,7 +30,7 @@ Without the local machine (only the zip): `./demo.sh` works from a fresh unzip (
 | Independent audit | Done; findings answered | `docs/AUDIT.md`, row 13 |
 | Junie | One real session (UI unit tests), human-committed as `[JB:Junie]` | row 15, `docs/junie/` |
 | Documents | System documentation PDF, pitch deck PPTX and PDF, Devpost text, video script, captions, checklist | `docs/system/`, `docs/submission/` |
-| Tests | 91 backend, 24 UI unit, 5 browser | rows 8, 13, 15 |
+| Tests | 91 backend (99 since 2026-12-10), 24 UI unit, 5 browser | rows 8, 13, 15 |
 
 ## 4. What is NOT done (ranked)
 ### A. Only the human can do these
@@ -60,7 +60,7 @@ Without the local machine (only the zip): `./demo.sh` works from a fresh unzip (
 - Evidence row 15: whether the human read the diff before committing is not recorded; the wording says only "committed".
 - Only Python 3.14.7 and Node 24.22 were tested; the stated minimums (3.12, 20) are untested.
 - There is no `.air/` folder (the rules only "encourage" `.idea`, `.junie` or `.air`).
-- The demo briefs are template text; the badge says "Template · no AI". Do not claim otherwise.
+- (Updated 2026-12-10) 10 of the 18 demo briefs are written by Muse Spark 1.3 and passed the validator, 8 are template text; the badge says which. Do not claim otherwise.
 
 ## 5. Rules (from AGENTS.md and the project, all still binding)
 - Never invent GRID fields; never commit raw GRID data, secrets or Riot assets. Keys only via environment variables, never printed.
