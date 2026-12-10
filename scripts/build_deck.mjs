@@ -197,7 +197,7 @@ function shot(s, path, x, y, w, ratio, cap) {
 // 9 ---------------------------------------------------------------- quality
 {
   const s = slide("How we checked it", "Verification");
-  const big = [["99", "backend tests"], ["24", "UI unit tests"], ["5", "browser tests"], ["3", "metrics recomputed independently"]];
+  const big = [["99", "backend tests"], ["24", "UI unit tests"], ["5", "browser tests"], ["3", "metrics recomputed from the raw files"]];
   big.forEach(([n, l], i) => {
     const x = 0.6 + i * 3.1;
     s.addShape(pptx.ShapeType.roundRect, { x, y: 1.6, w: 2.9, h: 1.7, rectRadius: 0.1, fill: { color: C.panel }, line: { color: C.line, width: 1 } });
