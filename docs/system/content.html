@@ -26,7 +26,7 @@
 <tr><th>Capability</th><th>Where implemented</th><th>Verified by</th></tr>
 <tr><td>Stream and validate <code>.jsonl.zst</code> series files</td><td><code>ingest/parser.py</code>, <code>schema.py</code></td><td>7 parser tests; all 857 series, 0 bad lines</td></tr>
 <tr><td>Turn the event stream into round-level tables</td><td><code>ingest/extract.py</code>, <code>loader.py</code></td><td>12 extraction and loader tests; row counts agree with an independent survey of the raw feed</td></tr>
-<tr><td>Five metrics</td><td><code>metrics/*.py</code></td><td>13 metric tests with hand-computed values; independent recomputation by a second agent</td></tr>
+<tr><td>Five metrics</td><td><code>metrics/*.py</code></td><td>13 metric tests with hand-computed values; OPR, OPI and RPA recomputed from the raw files by a second agent; Anchor and UDV recomputed from the tables by a separate script (18 of 18 demo profiles)</td></tr>
 <tr><td>Spatial transform and grid bins</td><td><code>spatial/*.py</code></td><td>8 tests; experiment in <code>docs/SPATIAL.md</code></td></tr>
 <tr><td>Grounded brief (cache, live model, template)</td><td><code>llm/*.py</code></td><td>46 tests; live calls against the real model during development and one regeneration of the demo fixture (10 of 18 briefs AI-written)</td></tr>
 <tr><td>HTTP API</td><td><code>api/*.py</code></td><td>10 API and factory tests</td></tr>
@@ -362,7 +362,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <tr><td>Junie</td><td><b>One session so far.</b> Junie (Chat in PyCharm, in a separate git worktree and branch <code>junie/tasks</code>) wrote the UI unit tests for the Canvas drawing and the formatting helpers: 22 new tests in about two minutes. A human committed them as <code>[JB:Junie]</code> (excluding a file PyCharm itself had modified), and the Air agent re-ran the tests and read them rather than trusting the summary. The project rules are in <code>AGENTS.md</code> and <code>.junie/guidelines.md</code>; four more bounded tasks are written in <code>docs/junie/TASKS.md</code> with prompts in <code>docs/junie/START_HERE.md</code> and have not been run. Junie reported using the same model name as the other agent, so this is a second tool rather than a second model.</td><td>Log row 15; two PyCharm screenshots (<code>junie-session-*.png</code>); commit 5d6a9fc</td></tr>
 </table>
 <h3 id="s14-2">14.2 Independent audit</h3>
-<p>A second agent in a fresh context, given only a checklist, recomputed OPR, OPI and RPA from the raw files with its own code (all matched), attacked the validator (it found several gaps; five were closed with tests and the rest are documented as limits), searched all git history for keys, raw data and Riot assets (none), and cloned and ran the project from scratch. The full report and the disposition of each finding are in <code>docs/AUDIT.md</code>. It was an independent <em>context</em> of the same model family, not an independent team.</p>
+<p>A second agent in a fresh context, given only a checklist, recomputed OPR, OPI and RPA from the raw files with its own code (all matched), attacked the validator (it found several gaps; five were closed with tests and the rest are documented as limits), searched all git history for keys, raw data and Riot assets (none), and cloned and ran the project from scratch. The full report and the disposition of each finding are in <code>docs/AUDIT.md</code>. It was an independent <em>context</em> of the same model family, not an independent team. The audit did not cover Anchor Concentration and UDV; on 2026-12-10 a separate script (<code>scripts/recompute_ac_udv.py</code>) recomputed them for the 18 demo profiles from the database tables and matched the app for all 18 (evidence row 29).</p>
 <h3 id="s14-3">14.3 Issues found during the build</h3>
 <ul>
 <li>Real events were briefly written into a documentation file before the data licence was read; removed and amended before any push.</li>
@@ -387,7 +387,7 @@ docs/                 methodology, metrics, audit, evidence, this document</pre>
 <ol>
 <li>Have a coach review the metrics and the interface; record the outcome in the evidence log.</li>
 <li>Regenerate the demo fixture with live-written briefs, review it, and commit it.</li>
-<li>Recompute Anchor Concentration and UDV independently, as was done for the other three metrics.</li>
+<li>Recompute Anchor Concentration and UDV from the raw files. They were recomputed from the database tables on 2026-12-10 (18 of 18 demo profiles matched), which does not re-check the reading of the raw files.</li>
 <li>Handle retraction events and add shooter positions at Operator damage events to the anchor points.</li>
 <li>Provide a hosted demo and a CI workflow once it can be shown to pass.</li>
 </ol>

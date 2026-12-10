@@ -40,7 +40,7 @@ High: pending docs and video; thin tool evidence. Medium: validator gaps (three 
 ## Disposition (what the main agent checked and changed)
 | Finding | Checked | Action |
 |---|---|---|
-| Metrics match | Accepted; the tie-break note confirms the stream-order rule | None. Anchor and UDV remain unrecomputed by an independent party. |
+| Metrics match | Accepted; the tie-break note confirms the stream-order rule | None. Anchor and UDV remained unrecomputed by the audit. **Update 2026-12-10:** recomputed from the database tables by a separate script, 18 of 18 demo profiles matched (METHODOLOGY.md, evidence row 29); not yet from the raw files. |
 | Validator: percentage equal to a count | Reproduced as a gap | **Fixed**: a `%` value must equal a metric value, never a count. Test added. |
 | Validator: number words | Reproduced | **Fixed**: spelled-out numbers above three and the word "percent" are rejected (the template wording "nine in ten" was changed to "most"). Test added. |
 | Validator: shared keywords | Reproduced | **Fixed**: every keyword belongs to one metric. Test added. |

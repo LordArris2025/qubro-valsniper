@@ -52,7 +52,7 @@ Without the local machine (only the zip): `./demo.sh` works from a fresh unzip (
 ### C. Things to re-check (claimed or tested only partly)
 - The PPTX was rendered only with LibreOffice; PowerPoint or Keynote rendering is untested.
 - Neither the system-documentation PDF nor the deck has been reviewed by a human.
-- Anchor Concentration and UDV were not independently recomputed (OPR, OPI, RPA were).
+- Anchor Concentration and UDV were not independently recomputed (OPR, OPI, RPA were). (Updated 2026-12-10: recomputed from the database tables by `scripts/recompute_ac_udv.py`, 18 of 18 demo profiles matched, evidence row 29; not from the raw files.)
 - UDV's flash and smoke ability lists come from game knowledge, not from the data (borderline abilities are excluded).
 - Operator "origin" (carried over, bought, picked up) is inferred; 15,712 retraction events are skipped; 497 repeated-victim cases (230 explained by Sage) are unexplained.
 - The validator checks numbers, citations and metric context, not qualitative truth; small integers 1 to 3 are always allowed.

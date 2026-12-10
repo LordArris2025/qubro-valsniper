@@ -7,7 +7,7 @@ Deadline: **12 Jan 2027, 11:00 PT** (13 Jan 2027, 03:00 MYT). Target: submit by 
 - [x] Offline demo from a fresh clone: `./demo.sh` (also `make setup`, `make test`, `make demo`)
 - [x] Methodology write-up: `docs/METHODOLOGY.md`
 - [x] Bonus write-up: `AI_SHOWCASE.md` (real examples, including failures)
-- [x] No keys, no raw GRID data, no Riot assets in the tree or git history (independent audit, `docs/AUDIT.md`)
+- [x] No keys, no raw GRID data, no Riot assets in the tree or git history (independent audit, `docs/AUDIT.md`); whole-history scan on 2026-12-10 over 59 commits: nothing flagged (evidence row 28); repeat it after the last commit
 - [x] `.idea/` and `.junie/guidelines.md` committed; no `.air/` folder exists (the rules say "encourage", not require)
 
 ## Only the human can do
@@ -21,7 +21,7 @@ Deadline: **12 Jan 2027, 11:00 PT** (13 Jan 2027, 03:00 MYT). Target: submit by 
 - [ ] Record the video (`VIDEO_SCRIPT.md`), upload as **public** to YouTube, no music
 - [ ] Fill the Devpost form from `DEVPOST_TEXT.md`; paste the YouTube link; paste the repository link; add the bonus link; save a draft early
 - [ ] Re-read the GRID data licence once more before submitting (aggregates only in the repo; no data redistribution)
-- [ ] Last fresh-clone test the day before submitting: clone into an empty folder, `./demo.sh --no-open`, open `/api/status`
+- [ ] Last fresh-clone test the day before submitting: clone into an empty folder, `./demo.sh --no-open`, open `/api/status` (done once on 2026-12-10 at commit 117626b, evidence row 28; repeat after the final commit)
 - [ ] Update `README.md` and `JUDGES.md` with the video link (they still say PENDING)
 
 ## Final push

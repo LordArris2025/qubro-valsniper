@@ -208,11 +208,12 @@ function shot(s, path, x, y, w, ratio, cap) {
     "Each metric has a unit test with a hand-computed expected value",
     "Three real rounds checked by hand against the raw event stream",
     "A second agent in a fresh context recomputed OPR, OPI and RPA from the raw files with its own code: all matched",
+    "Anchor Concentration and UDV recomputed from the database tables by a separate script: 18 of 18 demo profiles matched",
     "The audit found validator gaps; five were closed with tests, the rest documented",
     "Fresh clone in an empty folder: setup, tests and demo work with no key, data or network",
     "An evidence log of every working step, failures included",
   ], { x: 0.75, y: 3.6, w: 11.8, h: 3.2, fontSize: 16 });
-  s.addNotes("Verification is layered. Every metric has a hand-computed unit test, and three real rounds were checked against the raw stream. For an independent view, a second agent recomputed three of the five metrics from the raw files with its own code and matched the app. It also found gaps in our validator, which we closed. The audit is in the repository.");
+  s.addNotes("Verification is layered. Every metric has a hand-computed unit test, and three real rounds were checked against the raw stream. For an independent view, a second agent recomputed three of the five metrics from the raw files with its own code and matched the app, and the other two, Anchor Concentration and UDV, were recomputed for all 18 demo profiles from the database tables by a separate script and matched. The audit also found gaps in our validator, which we closed. The audit is in the repository.");
 }
 
 // 10 --------------------------------------------------------------- JetBrains
@@ -254,7 +255,7 @@ function shot(s, path, x, y, w, ratio, cap) {
 {
   const s = slide("Limits and next steps", "Honest status");
   card(s, 0.6, 1.6, 6.0, 4.9, "Limits", "Two metrics are estimates\nNo coach has reviewed the metrics or the interface\nThe demo has three players on four maps\nOf 18 demo briefs, 10 are AI-written and 8 template\nThe validator checks numbers and citations, not every sentence\nTested on one Python and one Node version", C.rose, 18);
-  card(s, 6.8, 1.6, 6.0, 4.9, "Next", "A coach review, recorded in the evidence log\nRequire a caveat in every brief with a small sample\nIndependent recomputation of Anchor and Utility\nHandle retraction events; add shooter positions\nA hosted demo and a CI workflow", C.teal, 18);
+  card(s, 6.8, 1.6, 6.0, 4.9, "Next", "A coach review, recorded in the evidence log\nRequire a caveat in every brief with a small sample\nRecompute Anchor and Utility from the raw files\nHandle retraction events; add shooter positions\nA hosted demo and a CI workflow", C.teal, 18);
   s.addNotes("These limits are also written in the methodology document. The most valuable next step is a coach reviewing the metrics and the interface, because the definitions are ours and have not been validated by someone who scouts for a living.");
 }
 
