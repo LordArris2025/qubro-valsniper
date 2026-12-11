@@ -1,11 +1,12 @@
 import type { Status } from "../api";
 
 function Logo() {
+  // The Qubro ValSniper mark (docs/brand/logo-mark-small.svg): scope ring, crosshair, aim line.
   return (
-    <svg width="26" height="26" viewBox="0 0 32 32" aria-hidden="true">
-      <circle cx="16" cy="16" r="10.5" fill="none" stroke="#2dd4bf" strokeWidth="2.4" />
-      <circle cx="16" cy="16" r="2.6" fill="#2dd4bf" />
-      <path d="M16 2.5v7M16 22.5v7M2.5 16h7M22.5 16h7" stroke="#2dd4bf" strokeWidth="2.4" strokeLinecap="round" />
+    <svg width="30" height="30" viewBox="0 0 128 128" aria-hidden="true">
+      <circle cx="60" cy="60" r="42" fill="none" stroke="#2fd6c3" strokeWidth="12" />
+      <path d="M60 14v30M60 76v30M14 60h30M76 60h30" stroke="#e6edf3" strokeWidth="7" strokeLinecap="round" />
+      <path d="M78 78L116 116" stroke="#f5b942" strokeWidth="15" strokeLinecap="round" />
     </svg>
   );
 }

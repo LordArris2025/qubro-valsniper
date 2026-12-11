@@ -14,6 +14,7 @@ from __future__ import annotations
 import argparse
 import html
 import re
+import base64
 import subprocess
 import sys
 from datetime import date
@@ -326,6 +327,7 @@ th { background: #eaf3f1; font-weight: 700; } tr { page-break-inside: avoid; }
 .note { background: #fff8e6; border-left: 3px solid #e0a526; padding: 5pt 8pt; margin: 6pt 0; font-size: 9.3pt; page-break-inside: avoid; }
 .ok { background: #ebf7f0; border-left: 3px solid #2f9e66; padding: 5pt 8pt; margin: 6pt 0; font-size: 9.3pt; page-break-inside: avoid; }
 .cover { height: 235mm; display: flex; flex-direction: column; justify-content: center; }
+.cover .logo { width: 118mm; margin: 0 0 26pt -2mm; display: block; }
 .cover .kicker { color: #1f9d8c; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; font-size: 9.5pt; }
 .cover h1 { font-size: 32pt; line-height: 1.1; margin: 8pt 0 10pt; }
 .cover .sub { font-size: 13pt; color: #44505f; max-width: 140mm; }
@@ -337,7 +339,7 @@ th { background: #eaf3f1; font-weight: 700; } tr { page-break-inside: avoid; }
 """
 
 HEAD_FOOT_TEMPLATES = {
-    "header": '<div style="font:8pt Helvetica,Arial,sans-serif;color:#7a8696;width:100%;padding:0 17mm;display:flex;justify-content:space-between"><span>Qubro ValSniper: System Documentation</span><span>__COMMIT__</span></div>',
+    "header": '<div style="font:8pt Helvetica,Arial,sans-serif;color:#7a8696;width:100%;padding:0 17mm;display:flex;justify-content:space-between"><span style="display:flex;align-items:center;gap:6px"><img src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCAxMjggMTI4IiByb2xlPSJpbWciIGFyaWEtbGFiZWw9IlF1YnJvIFZhbFNuaXBlciBsb2dvIj4KICA8Y2lyY2xlIGN4PSI2MCIgY3k9IjYwIiByPSI0MiIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjMTdhODk4IiBzdHJva2Utd2lkdGg9IjEyIi8+CiAgPHBhdGggZD0iTTYwIDE0djMwTTYwIDc2djMwTTE0IDYwaDMwTTc2IDYwaDMwIiBzdHJva2U9IiMwZjFhMmIiIHN0cm9rZS13aWR0aD0iNyIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+CiAgPHBhdGggZD0iTTc4IDc4TDExNiAxMTYiIHN0cm9rZT0iI2Y1Yjk0MiIgc3Ryb2tlLXdpZHRoPSIxNSIgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIi8+Cjwvc3ZnPgo=" style="width:11px;height:11px">Qubro ValSniper: System Documentation</span><span>__COMMIT__</span></div>',
     "footer": '<div style="font:8pt Helvetica,Arial,sans-serif;color:#7a8696;width:100%;padding:0 17mm;display:flex;justify-content:space-between"><span>AGPL-3.0, hackathon submission</span><span>Page <span class="pageNumber"></span> of <span class="totalPages"></span></span></div>',
 }
 
@@ -368,11 +370,13 @@ def assemble(pages: dict[str, int]) -> str:
         body = body.replace(f"<!--FIG:{key}-->", f'<div class="fig">{fn()}<div class="cap">{caption}</div></div>')
     commit = git("rev-parse", "--short", "HEAD") or "unversioned"
     today = date.today().isoformat()
+    logo = "data:image/png;base64," + base64.b64encode((ROOT / "docs" / "brand" / "logo-lockup-light.png").read_bytes()).decode()
     cover = f"""
 <section class="cover">
+  <img class="logo" alt="Qubro ValSniper" src="{logo}">
   <div class="kicker">Cloud9 x JetBrains: Sky's the Limit Hackathon 2026 &middot; Category 1</div>
-  <h1>Qubro ValSniper</h1>
-  <div class="sub">System documentation: architecture, system flow and detailed technical description of the Operator tendency profiler.</div>
+  <h1>System Documentation</h1>
+  <div class="sub">Architecture, system flow and detailed technical description of the Operator tendency profiler.</div>
   <table class="meta">
     <tr><td>Document date</td><td>{today}</td></tr>
     <tr><td>Repository state</td><td>commit <code>{commit}</code>, branch main</td></tr>

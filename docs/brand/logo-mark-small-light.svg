@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-label="Qubro ValSniper logo">
+  <circle cx="60" cy="60" r="42" fill="none" stroke="#17a898" stroke-width="12"/>
+  <path d="M60 14v30M60 76v30M14 60h30M76 60h30" stroke="#0f1a2b" stroke-width="7" stroke-linecap="round"/>
+  <path d="M78 78L116 116" stroke="#f5b942" stroke-width="15" stroke-linecap="round"/>
+</svg>

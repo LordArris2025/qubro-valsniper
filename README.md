@@ -1,3 +1,5 @@
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="docs/brand/logo-lockup.png"><img src="docs/brand/logo-lockup-light.png" alt="Qubro ValSniper" width="520"></picture></p>
+
 # Qubro ValSniper
 
 **AI-powered VALORANT Operator tendency and sniper profiler for pre-match coaching.**
