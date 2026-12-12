@@ -5,12 +5,12 @@
 **AI-powered VALORANT Operator tendency and sniper profiler for pre-match coaching.**
 Cloud9 x JetBrains: Sky's the Limit Hackathon 2026. Category 1 (VAL/GC), Operator Tendency & Sniper Profiler blueprint. Bonus track: Best AI-Powered Workflow Story.
 
-> **Status (2026-12-09): the application runs; polish and submission are in progress.** The backend, the AI layer and the workbench exist and are tested (see the table below); the demo video and the hosted demo are still pending. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm, JetBrains Air and, for one task, Junie; see "Built with JetBrains"), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
+> **Status (2026-12-12): the application runs and is tested; the demo video is linked below.** The backend, the AI layer and the workbench exist and are tested (see the table below). There is no hosted demo. Application code under `backend/` and `frontend/` is built inside JetBrains tools (PyCharm, JetBrains Air and, for one task, Junie; see "Built with JetBrains"), and every build session is logged in [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md). Nothing below is claimed as working until its row in the status table says VERIFIED.
 
 | | |
 |---|---|
-| Demo video (YouTube, under 3 minutes) | PENDING |
-| Working build for judges | Run from this repo (steps below). Hosted demo: PENDING |
+| Demo video (YouTube, under 3 minutes) | https://youtu.be/yizaOT_wA8A |
+| Working build for judges | Run from this repo (steps below). No hosted demo: the offline demo runs from the committed fixtures with no key and no network. |
 | Methodology write-up | [docs/METHODOLOGY.md](docs/METHODOLOGY.md) |
 | JetBrains usage and evidence | [AI_SHOWCASE.md](AI_SHOWCASE.md) and [docs/evidence/](docs/evidence/README.md) |
 | One page for judges | [JUDGES.md](JUDGES.md) |
@@ -32,7 +32,7 @@ Full design: [docs/BLUEPRINT.md](docs/BLUEPRINT.md) (the submitted proposal PDF 
 
 ## Status
 
-Status words: VERIFIED = checked in code or by a run recorded in the evidence log; PLANNED = designed, not built; PENDING = waiting on something outside the code.
+Status words: VERIFIED = checked in code or by a run recorded in the evidence log; PLANNED = designed, not built.
 
 | Area | Status |
 |---|---|

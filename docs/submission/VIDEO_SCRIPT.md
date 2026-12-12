@@ -39,3 +39,7 @@ Show 15059, lotus, both: its brief is AI-written and was read in full (evidence 
 
 ## Do not say
 That Junie did more than the UI unit tests (it did one task), that a coach validated the tool, that the metrics predict anything, or that all demo briefs are AI-written (8 of 18 are template text), or that the validator proves every sentence true.
+
+
+## Video as published
+The published video is `Qubro_ValSniper_Demo_v3` (2:39). The narration is computer-generated (voice `am_michael`, Kokoro) and is stated as such in the video footer and the YouTube description. The picture was rendered from the real offline demo (`./demo.sh`) in a cloud copy of the project, with scripted camera and cursor moves; it is not a screen recording of the Mac. Captions are burnt in, and an `.srt` file was uploaded to YouTube.

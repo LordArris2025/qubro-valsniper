@@ -1,6 +1,6 @@
 # AI Showcase: how JetBrains tools built Qubro ValSniper
 
-Bonus track: Best AI-Powered Workflow Story. This file is written during the build from real sessions, and every claim points to a log row, a commit or a screenshot. Sections marked TO COMPLETE stay empty until the work happened.
+Bonus track: Best AI-Powered Workflow Story. This file is written during the build from real sessions, and every claim points to a log row, a commit or a screenshot.
 
 ## Disclosure (read first)
 - The repository scaffold (documentation, blueprint conversion, build prompts, evidence scripts, licence file, git init) was prepared in a Claude chat session on 8 to 9 Dec 2026, **outside the IDE**, before any application code existed. It is logged as row 1 of [docs/evidence/EVIDENCE_LOG.md](docs/evidence/EVIDENCE_LOG.md) and the commit is tagged `[Scaffold]`.
@@ -9,7 +9,7 @@ Bonus track: Best AI-Powered Workflow Story. This file is written during the bui
 ## Toolchain
 | Tool | Used for | Evidence |
 |---|---|---|
-| PyCharm Professional | Project IDE and Agents panel that hosts the Claude agent. Debugger, Database tool, HTTP Client, profiler and run configurations: not shown yet | `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png`; the rest TO COMPLETE |
+| PyCharm Professional | Project IDE and Agents panel that hosts the Claude agent. Debugger, Database tool, HTTP Client, profiler and run configurations: not shown, no screenshot of them in this repo | `docs/evidence/screenshots/pycharm-agents-panel-2026-12-09.png` |
 | JetBrains Air | Agent tasks (Claude) with reviewed diffs: data discovery, ingestion, metrics, LLM layer, API and UI, all commits tagged `[JB:Air]` | evidence rows 2 to 10; `docs/evidence/COMMIT_STATS.md`; `docs/evidence/screenshots/pycharm-agent-sessions-panel-2026-12-09.png` |
 | Junie | One session (2026-12-09): UI unit tests for the Canvas drawing and formatting helpers (T1). Run in a separate worktree, committed by a human as `[JB:Junie]`. Four more bounded tasks are prepared in `docs/junie/TASKS.md` and not run | evidence row 15; `junie-session-opened-2026-12-09.png`, `junie-session-t1-result-2026-12-09.png` |
 

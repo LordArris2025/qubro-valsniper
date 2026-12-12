@@ -22,7 +22,7 @@ Deadline: **12 Jan 2027, 11:00 PT** (13 Jan 2027, 03:00 MYT). Target: submit by 
 - [ ] Fill the Devpost form from `DEVPOST_TEXT.md`; paste the YouTube link; paste the repository link; add the bonus link; save a draft early
 - [ ] Re-read the GRID data licence once more before submitting (aggregates only in the repo; no data redistribution)
 - [ ] Last fresh-clone test the day before submitting: clone into an empty folder, `./demo.sh --no-open`, open `/api/status` (done once on 2026-12-10 at commit 117626b, evidence row 28; repeat after the final commit)
-- [ ] Update `README.md` and `JUDGES.md` with the video link (they still say PENDING)
+- [x] Update `README.md` and `JUDGES.md` with the video link (done 2026-12-12)
 
 ## Final push
 `owner/git-update.sh "[Manual] submission: video link and final checks"` after the steps above.
